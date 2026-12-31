@@ -44,7 +44,7 @@ export function ProfilePage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-2">
-          <StatCard icon={BookOpen} value={`${mastered}/${TOPICS.length}`} label="Тем studied" />
+          <StatCard icon={BookOpen} value={`${mastered}/${TOPICS.length}`} label="Тем изучено" />
           <StatCard icon={FlaskConical} value={`${Object.values(progress).length}`} label="Изучено тем" />
           <StatCard icon={TrendingUp} value={`${sessions.length}`} label="Тренировок" />
           <StatCard icon={Calendar} value={`${Math.round(hoursLearned)}h`} label="Времени потрачено" />
