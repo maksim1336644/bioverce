@@ -7,7 +7,7 @@ import { NOTES_SEC4 } from './notes-sec4'
 import { NOTES_SEC5 } from './notes-sec5'
 import { NOTES_SEC6, NOTES_SEC7 } from './notes-sec67'
 
-/** Все конспекты платформы: 75 тем по 7 разделам. */
+/** Все конспекты платформы: 65 тем по 7 разделам (кодификатор ФИПИ 2027). */
 export const ALL_NOTES: StudyNotes[] = [
   ...NOTES_SEC1,
   ...NOTES_SEC2A,

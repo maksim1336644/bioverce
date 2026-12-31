@@ -6,7 +6,7 @@ import { EXAM_CONFIG } from '../core/examConfig'
 import { TOPICS, TOTAL_TOPICS } from '../core/curriculum'
 
 describe('Учебный контенты', () => {
-  it('все 75 тем из кодификатора ФИПИ 2027 имеют конспект', () => {
+  it('все темы из кодификатора ФИПИ 2027 имеют конспект', () => {
     expect(ALL_NOTES.length).toBe(TOTAL_TOPICS)
     for (const topic of TOPICS) {
       expect(NOTES_BY_ID.get(topic.id), `нет конспекта для темы ${topic.code}`).toBeDefined()

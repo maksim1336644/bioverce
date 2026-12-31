@@ -9,7 +9,7 @@ import { useStore } from '../core/store'
 
 const MODULES = [
   { to: '/textbook', icon: BookOpen, title: 'Интерактивный учебник', desc: 'Конспекты по всем темам ЕГЭ 2027 с терминами, механизмами, таблицами и примерами' },
-  { to: '/map', icon: MapIcon, title: 'Карта знаний', desc: 'Структура 7 разделов и 75 тем — выбирайте направление подготовки' },
+  { to: '/map', icon: MapIcon, title: 'Карта знаний', desc: 'Структура 7 разделов и 65 тем — выбирайте направление подготовки' },
   { to: '/practice', icon: Target, title: 'Тренировка заданий', desc: `${TOTAL_QUESTIONS} уникальных задач в формате ЕГЭ с решением и разбором ошибок` },
   { to: '/exam', icon: GraduationCap, title: 'Режим экзамена', desc: `Полный вариант ЕГЭ: 28 задач, ${EXAM_CONFIG.maxPrimaryPoints} первичных баллов, ${EXAM_CONFIG.durationMinutes} минут` },
   { to: '/labs', icon: FlaskConical, title: 'Виртуальные лаборатории', desc: 'Микроскоп, деление клетки, 3D-модели, генетика, экология и др.' },
@@ -125,7 +125,7 @@ export function HomePage() {
         <SectionTitle sub="Что можно делать уже сейчас">Возможности платформы</SectionTitle>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { icon: Sparkles, title: 'Конспекты', text: '75 тем с целями, терминами, механизмами, таблицами и примерами' },
+            { icon: Sparkles, title: 'Конспекты', text: '65 тем с целями, терминами, механизмами, таблицами и примерами' },
             { icon: Target, title: 'Тренировка', text: 'Выбор по разделу, теме или сложности с мгновенной проверкой' },
             { icon: GraduationCap, title: 'ЕГЭ', text: 'Полный таймер, баллы по задачам, разбор ответов и история попыток' },
             { icon: FlaskConical, title: 'Лаборации', text: 'Интерактивные модели и симуляторы для закрепления знаний' },
