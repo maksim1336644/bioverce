@@ -16,7 +16,9 @@ export function ExamPage() {
   const [answers, setAnswers] = useState<Record<number, unknown>>({})
   const [idx, setIdx] = useState(0)
   const [score, setScore] = useState(0)
+  const [flags, setFlags] = useState<Record<number, boolean>>({})
   const { attempts, addAttempt, trackActivity, resetAll } = useStore()
+
 
   // Построение варианта: по структуре ЕГЭ 2027 — 28 задач
   const examQuestions = useMemo<Question[]>(() => {
@@ -269,9 +271,9 @@ export function ExamPage() {
                   onClick={() => setIdx(i)}
                   className={`grid h-8 place-items-center rounded-md text-xs transition ${
                     i === idx ? 'bg-aqua text-ink-950 font-bold' : answered ? 'bg-ink-700/60 text-ink-200' : 'bg-ink-900 text-ink-500'
-                  }`}
+                  } ${flags[i] ? 'ring-1 ring-warn' : ''}`}
                 >
-                  {i + 1}
+                  {i + 1}{flags[i] && <span className="ml-0.5 text-[9px] text-warn">●</span>}
                 </button>
               )
             })}
@@ -290,9 +292,17 @@ export function ExamPage() {
               </button>
             )}
           </div>
-          <p className="mt-4 text-xs text-ink-400">
-            Отвечено: {Object.keys(answers).length} / {examQuestions.length}
-          </p>
+          <div className="mt-4 flex items-center justify-between text-xs text-ink-400">
+            <span>Отвечено: {Object.keys(answers).length} / {examQuestions.length}</span>
+            <span>Флагов: {Object.keys(flags).length}</span>
+          </div>
+          <button
+            onClick={() => setFlags((f) => ({ ...f, [idx]: !f[idx] }))}
+            className={`mt-2 w-full rounded-lg border py-2 text-sm transition ${flags[idx] ? 'border-warn/70 bg-warn/15 text-warn' : 'border-ink-700 text-ink-300 hover:text-aqua'}`}
+          >
+            {flags[idx] ? 'Убрать флаг' : 'Отметить задачу (флаг)'}
+          </button>
+          <p className="mt-2 text-[11px] text-ink-500">Ответы сохраняются автоматически в браузере (IndexedDB).</p>
         </Card>
       </div>
     </Page>

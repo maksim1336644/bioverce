@@ -1,5 +1,5 @@
-import { NavLink } from 'react-router-dom'
-import { BookOpen } from 'lucide-react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { BookOpen, Search } from 'lucide-react'
 
 const NAV = [
   { to: '/', label: 'Главная', end: true },
@@ -8,10 +8,15 @@ const NAV = [
   { to: '/practice', label: 'Тренировка' },
   { to: '/exam', label: 'ЕГЭ' },
   { to: '/labs', label: 'Лаборатории' },
+  { to: '/flashcards', label: 'Карточки' },
+  { to: '/assist', label: 'Ассистент' },
   { to: '/progress', label: 'Прогресс' },
+  { to: '/search', label: 'Поиск' },
+  { to: '/profile', label: 'Профиль' },
 ]
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate()
   return (
     <div className="min-h-screen bg-ink-900 text-ink-50">
       <header className="sticky top-0 z-30 border-b border-ink-700/60 bg-ink-950/85 backdrop-blur">
@@ -23,7 +28,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span className="text-lg">BIOVERSE 2027</span>
             <span className="hidden text-xs text-ink-300 sm:inline">ЕГЭ по биологии</span>
           </NavLink>
-          <nav className="ml-auto flex items-center gap-1 overflow-x-auto text-sm">
+          <button
+            onClick={() => navigate('/search')}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-ink-700/60 text-ink-400 hover:text-aqua"
+            title="Глобальный поиск"
+          >
+            <Search size={16} />
+          </button>
+          <nav className="ml-1 flex items-center gap-1 overflow-x-auto text-sm">
             {NAV.map((n) => (
               <NavLink
                 key={n.to}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Html } from '@react-three/drei'
@@ -23,9 +23,18 @@ const ORGANELLES: Organelle[] = [
 ]
 
 function OrganelleMesh({ o, selected, onSelect }: { o: Organelle; selected: boolean; onSelect: (o: Organelle) => void }) {
+  const ref = useRef<THREE.Mesh>(null)
+  useFrame((_, delta) => {
+    if (!ref.current) return
+    const mat = ref.current.material as THREE.MeshStandardMaterial
+    const base = selected ? 0.5 : 0.18
+    const t = (performance.now() / 1200) % 1
+    mat.emissiveIntensity = base + Math.sin(t * Math.PI * 2) * 0.1
+  })
   return (
     <group position={o.position}>
       <mesh
+        ref={ref}
         scale={o.scale}
         onClick={(e) => { e.stopPropagation(); onSelect(o) }}
       >
@@ -39,9 +48,9 @@ function OrganelleMesh({ o, selected, onSelect }: { o: Organelle; selected: bool
         <meshStandardMaterial
           color={o.color}
           transparent
-          opacity={0.85}
+          opacity={0.88}
           emissive={o.color}
-          emissiveIntensity={selected ? 0.4 : 0.15}
+          emissiveIntensity={0.18}
         />
       </mesh>
       {selected && (
@@ -65,14 +74,17 @@ function OrganelleMesh({ o, selected, onSelect }: { o: Organelle; selected: bool
   )
 }
 
+function RotatingCell({ spin, children }: { spin: boolean; children: React.ReactNode }) {
+  const ref = useRef<THREE.Group>(null)
+  useFrame((_, delta) => {
+    if (spin && ref.current) ref.current.rotation.y += delta * 0.25
+  })
+  return <group ref={ref}>{children}</group>
+}
+
 export function Cell3D() {
   const [selected, setSelected] = useState<Organelle | null>(null)
   const [spin, setSpin] = useState(true)
-  const groupRef = useRef<THREE.Group>(null)
-
-  useFrame((_, delta) => {
-    if (spin && groupRef.current) groupRef.current.rotation.y += delta * 0.25
-  })
 
   return (
     <div className="space-y-4">
@@ -87,12 +99,13 @@ export function Cell3D() {
       </div>
 
       <div className="h-[460px] w-full overflow-hidden rounded-xl border border-ink-700/60 bg-ink-950">
-        <Canvas camera={{ position: [0, 1.5, 7], fov: 45 }}>
+        <Canvas camera={{ position: [0, 1.5, 7], fov: 45 }} dpr={[1, 2]}>
+          <Suspense fallback={null}>
           <ambientLight intensity={0.6} />
           <directionalLight position={[5, 8, 5]} intensity={1.1} />
           <directionalLight position={[-5, -3, -3]} intensity={0.4} color="#35BFFF" />
 
-          <group ref={groupRef}>
+          <RotatingCell spin={spin}>
 
             {/* Клеточная мембрана */}
             <mesh>
@@ -109,9 +122,10 @@ export function Cell3D() {
             {ORGANELLES.map((o) => (
               <OrganelleMesh key={o.name} o={o} selected={selected?.name === o.name} onSelect={setSelected} />
             ))}
-          </group>
+          </RotatingCell>
 
           <OrbitControls enablePan={false} minDistance={4} maxDistance={14} />
+          </Suspense>
         </Canvas>
       </div>
 
