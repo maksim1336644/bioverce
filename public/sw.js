@@ -1,5 +1,5 @@
 /* BIOVERSE 2027 — service worker (offline app shell caching) */
-const CACHE = 'bioverce-v1'
+const CACHE = 'bioverce-v2'
 const ASSETS = [
   './',
   './index.html',
@@ -30,8 +30,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put(request, copy))
+          // Кэшируем только успешные ответы — ошибки (4xx/5xx) не должны залипать в кэше
+          if (res.ok) {
+            const copy = res.clone()
+            caches.open(CACHE).then((c) => c.put(request, copy))
+          }
           return res
         })
         .catch(() => caches.match('./index.html')),
@@ -42,8 +45,10 @@ self.addEventListener('fetch', (event) => {
   if (request.url.includes('/assets/')) {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request).then((res) => {
-        const copy = res.clone()
-        caches.open(CACHE).then((c) => c.put(request, copy))
+        if (res.ok) {
+          const copy = res.clone()
+          caches.open(CACHE).then((c) => c.put(request, copy))
+        }
         return res
       })),
     )
