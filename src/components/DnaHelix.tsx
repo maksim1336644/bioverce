@@ -13,6 +13,13 @@ function helixCurve(offset: number, turns: number, radius: number, height: numbe
 }
 
 /** Анимированная 3D-двойная спираль ДНК с азотистыми основами */
+function DnaRotation({ group, spinning }: { group: { readonly current: THREE.Group | null }, spinning: boolean }) {
+  useFrame((_, delta) => {
+    if (spinning && group.current) group.current.rotation.y += delta * 0.18
+  })
+  return null
+}
+
 export function DnaHelix({ spinning = true }: { spinning?: boolean }) {
   const group = useRef<THREE.Group>(null)
   const turns = 3.2
@@ -37,9 +44,6 @@ export function DnaHelix({ spinning = true }: { spinning?: boolean }) {
     return data
   }, [turns, radius, height])
 
-  useFrame((_, delta) => {
-    if (spinning && group.current) group.current.rotation.y += delta * 0.18
-  })
 
   return (
     <Canvas camera={{ position: [0, 0, 12], fov: 50 }} dpr={[1, 2]}>
@@ -47,6 +51,7 @@ export function DnaHelix({ spinning = true }: { spinning?: boolean }) {
       <directionalLight position={[5, 8, 5]} intensity={1.2} />
       <directionalLight position={[-5, -3, -4]} intensity={0.5} color="#35BFFF" />
       <group ref={group}>
+        <DnaRotation group={group} spinning={spinning} />
         {/* Сахарофосфатные цепи */}
         <mesh>
           <tubeGeometry args={[helixCurve(0, turns, radius, height), 200, 0.1, 8, false]} />
