@@ -4,10 +4,25 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import './index.css'
 
+class AppBoundary extends React.Component<React.PropsWithChildren> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return <main className="p-8" role="alert">
+      <h1 className="text-xl font-bold">Не удалось открыть раздел BIOVERSE</h1>
+      <button className="mt-4 rounded-lg bg-aqua p-3 text-ink-950" onClick={() => {
+        location.hash = '/'
+        location.reload()
+      }}>Вернуться на главную</button>
+    </main>
+  }
+}
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <HashRouter>
-      <App />
+      <AppBoundary><App /></AppBoundary>
     </HashRouter>
   </React.StrictMode>,
 )

@@ -1,15 +1,15 @@
-import { describe, it } from 'vitest'
-import { generateQuestionsForNotes } from '/home/user/bioverce/src/core/questionGen'
-import { ALL_NOTES } from '/home/user/bioverce/src/data/notes'
+import { describe, expect, it } from 'vitest'
+import { QUESTION_BANK, QUESTION_COUNTS } from './data/questions/bank'
+import { ALL_NOTES } from './data/notes'
 
-describe('counts', () => {
-  it('prints counts', () => {
-    const bank = generateQuestionsForNotes(ALL_NOTES, ALL_NOTES, 70)
-    const counts: Record<string, number> = {}
-    for (const q of bank) counts[q.topicId] = (counts[q.topicId] || 0) + 1
-    const rows = ALL_NOTES.map((n) => `${n.topicId} ${n.codifier} ${counts[n.topicId] || 0}`)
-    console.log(rows.join('\n'))
-    console.log('MIN', Math.min(...ALL_NOTES.map((n) => counts[n.topicId] || 0)))
-    console.log('TOTAL', bank.length)
+describe('Банк заданий', () => {
+  it('содержит не менее 70 заданий на тему', () => {
+    expect(ALL_NOTES.length).toBeGreaterThan(0)
+    for (const note of ALL_NOTES) {
+      expect(QUESTION_COUNTS[note.topicId] ?? 0, note.topicId).toBeGreaterThanOrEqual(70)
+    }
+  })
+  it('использует разные идентификаторы для сохранения ответов', () => {
+    expect(new Set(QUESTION_BANK.map(q => q.id)).size).toBe(QUESTION_BANK.length)
   })
 })

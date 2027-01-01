@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { CheckCircle2, XCircle, RotateCcw, ChevronRight, Lightbulb, Trophy } from 'lucide-react'
+import { useState } from 'react'
+import { CheckCircle2, XCircle, ChevronRight, Lightbulb, Trophy } from 'lucide-react'
 import type { Question } from '../core/types'
 import { checkAnswer } from '../core/questionGen'
 
@@ -35,39 +35,27 @@ const TYPE_LABEL: Record<string, string> = {
 
 export function QuestionRunner({ questions, onComplete }: Props) {
   const [idx, setIdx] = useState(0)
-  const [selected, setSelected] = useState<number[] | null>(null)
-  const [text, setText] = useState('')
-  const [matchMap, setMatchMap] = useState<Record<string, string>>({})
-  const [order, setOrder] = useState<string[]>([])
-  const [checked, setChecked] = useState(false)
-  const [correctCount, setCorrectCount] = useState(0)
-  const { recordAnswer, addMistake, trackActivity } = useStore()
-
+  type Draft = {
+    selected: number[] | null
+    text: string
+    matchMap: Record<string, string>
+    order: string[]
+    result?: boolean
+  }
+  const [drafts, setDrafts] = useState<Record<number, Draft>>({})
+  const draft = drafts[idx] ?? { selected: null, text: '', matchMap: {}, order: [] }
+  const { selected, text, matchMap, order, result } = draft
+  const checked = result !== undefined
+  const correctCount = Object.values(drafts).filter(d => d.result).length
+  const { recordAnswer, addMistake } = useStore()
   const q = questions[idx]
-
-  const reset = () => {
-    setSelected(null)
-    setText('')
-    setMatchMap({})
-    setOrder([])
-    setChecked(false)
+  const update = (patch: Partial<Draft>) => {
+    setDrafts(previous => ({ ...previous, [idx]: { ...draft, ...patch } }))
   }
-
+  const goPrev = () => setIdx(i => Math.max(0, i - 1))
   const goNext = () => {
-    if (idx + 1 >= questions.length) {
-      trackActivity(0, 1)
-      onComplete?.(correctCount)
-      return
-    }
-    setIdx(idx + 1)
-    reset()
-  }
-
-  const goPrev = () => {
-    if (idx > 0) {
-      setIdx(idx - 1)
-      reset()
-    }
+    if (idx + 1 < questions.length) setIdx(idx + 1)
+    else onComplete?.(correctCount)
   }
 
   const doCheck = () => {
@@ -79,7 +67,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
     }
     const ans = q.answer
     if (q.type === 'matching') {
-      if (Object.keys(matchMap).length < strArr(ans).length) return
+      if (Object.values(matchMap).filter(Boolean).length < strArr(ans).length) return
     }
     if (q.type === 'sequence') {
       if (order.length !== strArr(ans).length) return
@@ -95,9 +83,8 @@ export function QuestionRunner({ questions, onComplete }: Props) {
     } else userAnswer = order
 
     const ok = checkAnswer(q, userAnswer)
-    setChecked(true)
+    update({ result: ok })
     if (ok) {
-      setCorrectCount((c) => c + 1)
       recordAnswer(q.topicId, true)
     } else {
       recordAnswer(q.topicId, false)
@@ -110,13 +97,6 @@ export function QuestionRunner({ questions, onComplete }: Props) {
       })
     }
   }
-
-  const answerPreview = useMemo(() => {
-    if (!q) return null
-    if (q.type === 'single') return numArr(q.answer)[0]
-    if (q.type === 'multiple') return numArr(q.answer)
-    return q.answer
-  }, [q])
 
   if (!q) return null
 
@@ -139,7 +119,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
             {q.options.map((opt, i) => (
               <button
                 key={i}
-                onClick={() => setSelected([i])}
+                onClick={() => update({ selected: [i] })}
                 disabled={checked}
                 className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition ${
                   checked
@@ -153,7 +133,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
                       : 'border-ink-700/60 text-ink-200 hover:border-aqua/50'
                 }`}
               >
-                <span className="font-bold text-ink-400">{'ABCD'[i]}.</span>
+                <span className="font-bold text-ink-400">{String.fromCharCode(65 + i)}.</span>
                 <span>{opt}</span>
               </button>
             ))}
@@ -169,9 +149,9 @@ export function QuestionRunner({ questions, onComplete }: Props) {
                 <button
                   key={i}
                   onClick={() =>
-                    setSelected((s) =>
-                      isSelected ? (s ?? []).filter((x) => x !== i) : [...(s ?? []), i].sort((a, b) => a - b),
-                    )
+                    update({ selected: isSelected
+                      ? (selected ?? []).filter(x => x !== i)
+                      : [...(selected ?? []), i].sort((a, b) => a - b) })
                   }
                   disabled={checked}
                   className={`flex w-full items-start gap-3 rounded-lg border px-4 py-3 text-left transition ${
@@ -186,7 +166,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
                       : 'border-ink-700/60 text-ink-200 hover:border-aqua/50'
                   }`}
                 >
-                  <span className="font-bold text-ink-400">{'ABCD'[i]}.</span>
+                  <span className="font-bold text-ink-400">{String.fromCharCode(65 + i)}.</span>
                   <span>{opt}</span>
                 </button>
               )
@@ -197,7 +177,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
         {q.type === 'fill' && (
           <input
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => update({ text: e.target.value })}
             disabled={checked}
             placeholder="Введите ваш ответ…"
             className="mt-5 w-full rounded-lg border border-ink-700 bg-ink-900 px-4 py-3 text-ink-50 outline-none focus:border-aqua"
@@ -207,7 +187,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
         {q.type === 'extended' && (
           <textarea
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => update({ text: e.target.value })}
             disabled={checked}
             rows={5}
             placeholder="Напишите развёрнутый ответ…"
@@ -223,10 +203,11 @@ export function QuestionRunner({ questions, onComplete }: Props) {
                 {q.options.slice(0, strArr(q.answer).length).map((opt) => {
                   const term = opt.split('.').slice(1).join('.')
                   return (
-                    <select
-                      key={opt}
+                    <label key={opt} className="block">
+                      <span className="mb-1 block text-sm text-ink-100">{term}</span>
+                      <select
                       value={matchMap[term] ?? ''}
-                      onChange={(e) => setMatchMap((m) => ({ ...m, [term]: e.target.value }))}
+                      onChange={(e) => update({ matchMap: { ...matchMap, [term]: e.target.value } })}
                       disabled={checked}
                       className="w-full rounded-lg border border-ink-700 bg-ink-900 px-3 py-2.5 text-sm text-ink-50 outline-none focus:border-aqua"
                     >
@@ -234,7 +215,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
                       {(q.options ?? []).slice(strArr(q.answer).length).map((o) => (
                         <option key={o} value={o}>{o.split('.').slice(1).join('.')}</option>
                       ))}
-                    </select>
+                    </select></label>
                   )
                 })}
               </div>
@@ -261,7 +242,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
                 <div key={i} className="flex items-center gap-2 rounded-lg border border-ink-700/60 bg-ink-900/40 px-3 py-2">
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-aqua text-xs font-bold text-ink-950">{i + 1}</span>
                   <span className="text-sm text-ink-200">{step}</span>
-                  <button onClick={() => setOrder((o) => o.filter((_, j) => j !== i))} disabled={checked} className="ml-auto text-ink-500 hover:text-err">✕</button>
+                  <button onClick={() => update({ order: order.filter((_, j) => j !== i) })} disabled={checked} className="ml-auto text-ink-500 hover:text-err">✕</button>
                 </div>
               ))}
             </div>
@@ -269,7 +250,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
               {q.options.filter((o) => !order.includes(o)).map((o) => (
                 <button
                   key={o}
-                  onClick={() => setOrder((s) => [...s, o])}
+                  onClick={() => update({ order: [...order, o] })}
                   disabled={checked}
                   className="rounded-lg border border-ink-700 px-3 py-2 text-sm text-ink-300 hover:border-aqua/60 hover:text-ink-50"
                 >
@@ -281,7 +262,8 @@ export function QuestionRunner({ questions, onComplete }: Props) {
         )}
 
         {checked && (
-          <div className="mt-5 rounded-lg border p-4">
+          <div className="mt-5 rounded-lg border p-4" role="status">
+            <p className={result ? 'text-aqua' : 'text-err'}>{result ? 'Верно' : 'Есть ошибка'}</p>
             {(q.type === 'single' || q.type === 'multiple') && (
               <div className="space-y-2 text-sm">
                 {q.options?.map((opt, i) => {
@@ -297,9 +279,7 @@ export function QuestionRunner({ questions, onComplete }: Props) {
             )}
             {(q.type === 'fill' || q.type === 'extended') && (
               <div className="text-sm">
-                <p className="text-aqua">
-                  {checkAnswer(q, text) ? 'Верно' : 'Неверно'}
-                </p>
+
                 <p className="mt-1 text-ink-300"><span className="font-semibold">Правильный ответ:</span> {strAnswer(q.answer)}</p>
               </div>
             )}
@@ -321,15 +301,15 @@ export function QuestionRunner({ questions, onComplete }: Props) {
         )}
       </div>
 
-      <div className="mt-5 flex items-center justify-between">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <button
           onClick={goPrev}
           disabled={idx === 0}
           className="rounded-lg border border-ink-700 px-4 py-2.5 text-sm text-ink-300 disabled:opacity-40 hover:text-ink-50"
         >
-          ← Предыдущий
+          ← Назад
         </button>
-        <span className="text-sm text-ink-400">Очислено: {correctCount}</span>
+        <span className="text-sm text-ink-400">Верно: {correctCount}</span>
         {!checked ? (
           <button
             onClick={doCheck}
@@ -357,9 +337,8 @@ export function QuestionRunner({ questions, onComplete }: Props) {
         </div>
       )}
 
-      {answerPreview !== null && (
-        <div className="mt-4 text-xs text-ink-500">{String(answerPreview).slice(0, 120)}</div>
-      )}
+
     </div>
   )
 }
+

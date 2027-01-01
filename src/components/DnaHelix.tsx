@@ -6,7 +6,7 @@ function helixCurve(offset: number, turns: number, radius: number, height: numbe
   const points: THREE.Vector3[] = []
   for (let i = 0; i <= steps; i++) {
     const t = i / steps
-    const angle = (t * turns + offset) * Math.PI * 2
+    const angle = (-t * turns + offset) * Math.PI * 2
     points.push(new THREE.Vector3(Math.cos(angle) * radius, (t - 0.5) * height, Math.sin(angle) * radius))
   }
   return new THREE.CatmullRomCurve3(points)
@@ -44,11 +44,11 @@ function DnaScene({ spinning = true }: { spinning?: boolean }) {
 
   const rungs = useMemo(() => {
     const baseColors = ['#14E3C0', '#35BFFF', '#76F5DC', '#FFB45A', '#FF647C']
-    const n = 16
+    const n = 33
     const data: { a: [number, number, number]; b: [number, number, number]; ca: string; cb: string }[] = []
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1)
-      const angle = t * turns * Math.PI * 2
+      const angle = -t * turns * Math.PI * 2
       const y = (t - 0.5) * height
       data.push({
         a: [Math.cos(angle) * radius, y, Math.sin(angle) * radius],
@@ -74,7 +74,7 @@ function DnaScene({ spinning = true }: { spinning?: boolean }) {
           <meshStandardMaterial color="#14E3C0" emissive="#14E3C0" emissiveIntensity={0.5} metalness={0.3} roughness={0.4} />
         </mesh>
         <mesh>
-          <tubeGeometry args={[helixCurve(Math.PI, turns, radius, height), 200, 0.1, 8, false]} />
+          <tubeGeometry args={[helixCurve(0.5, turns, radius, height), 200, 0.1, 8, false]} />
           <meshStandardMaterial color="#35BFFF" emissive="#35BFFF" emissiveIntensity={0.5} metalness={0.3} roughness={0.4} />
         </mesh>
 
@@ -82,19 +82,19 @@ function DnaScene({ spinning = true }: { spinning?: boolean }) {
           <group key={i}>
             {/* Азотистые основания */}
             <mesh position={r.a}>
-              <sphereGeometry args={[0.22, 16, 16]} />
+              <sphereGeometry args={[0.14, 16, 16]} />
               <meshStandardMaterial color={r.ca} emissive={r.ca} emissiveIntensity={0.5} />
             </mesh>
             <mesh position={r.b}>
-              <sphereGeometry args={[0.22, 16, 16]} />
+              <sphereGeometry args={[0.14, 16, 16]} />
               <meshStandardMaterial color={r.cb} emissive={r.cb} emissiveIntensity={0.5} />
             </mesh>
             {/* Водородные связи между основаниями */}
             <mesh
               position={[(r.a[0] + r.b[0]) / 2, r.a[1], (r.a[2] + r.b[2]) / 2]}
-              rotation={[0, Math.atan2(r.b[2] - r.a[2], r.b[0] - r.a[0]), 0]}
+              rotation={[0, -Math.atan2(r.a[2], r.a[0]), Math.PI / 2]}
             >
-              <cylinderGeometry args={[0.035, 0.035, 3, 8]} />
+              <cylinderGeometry args={[0.035, 0.035, radius * 2, 8]} />
               <meshStandardMaterial color="#76F5DC" transparent opacity={0.75} />
             </mesh>
           </group>

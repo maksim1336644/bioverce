@@ -27,7 +27,7 @@ type LabId = 'hall' | 'microscope' | 'cell3d' | 'division' | 'genetics' | 'botan
 const LABS: Record<Exclude<LabId, 'hall'>, { title: string; desc: string; icon: typeof FlaskConical }> = {
   microscope: { title: 'Виртуальный микроскоп', desc: 'Исследуйте препараты клетки растения и животного под увеличением', icon: Microscope },
   cell3d: { title: 'Интерактивная 3D-клетка', desc: 'Разучите строение эукариотической клетки в объёмной модели', icon: Layers },
-  division: { title: 'Симулятор деления клетки', desc: 'Проследите за этапами митоз и мейоза', icon: Dna },
+  division: { title: 'Симулятор деления клетки', desc: 'Проследите за этапами митоза и мейоза', icon: Dna },
   genetics: { title: 'Генетическая лаборатория', desc: 'Постройте скрещивание и проследите наследование признаков', icon: Dna },
   botany: { title: 'Ботаническая лаборатория', desc: 'Изучите жизненный цикл растения и его структуру', icon: Leaf },
   cardiac: { title: 'Лаборатория физиологии сердца', desc: 'Освойте цикл сердечного сокращения и кровоток', icon: HeartPulse },
@@ -40,10 +40,10 @@ const LABS: Record<Exclude<LabId, 'hall'>, { title: string; desc: string; icon: 
   respiratory: { title: 'Лаборатория дыхания', desc: 'Вдох/выдох, альвеолы и газообмен', icon: Waves },
   digestive: { title: 'Лаборатория пищеварения', desc: 'Путь пищи и ферменты желудочно-кишечного тракта', icon: Droplets },
   nervous: { title: 'Лаборатория нервной системы', desc: 'Нервный импульс, синапс и рефлекторный круг', icon: Brain },
-  nephron: { title: 'Лаборатория нефрона', desc: 'Формирование мочи в структурной единицы почки', icon: Droplets },
+  nephron: { title: 'Лаборатория нефрона', desc: 'Формирование мочи в структурной единице почки', icon: Droplets },
   zoology: { title: 'Зоологическая лаборатория', desc: 'Классификация животных: строение и признаки', icon: PawPrint },
-  plantcycles: { title: 'Жизненные циклы растений', desc: 'Алтернация поколений у водорослей, мхов, папоротников', icon: TreePine },
-  energy: { title: 'Энергетический обмен', desc: 'Гликолиз, Крёссов цикл и цепь переноса электронов', icon: FlaskRound },
+  plantcycles: { title: 'Жизненные циклы растений', desc: 'Чередование поколений у водорослей, мхов, папоротников', icon: TreePine },
+  energy: { title: 'Энергетический обмен', desc: 'Гликолиз, цикл Кребса и цепь переноса электронов', icon: FlaskRound },
   protein: { title: 'Синтез белка', desc: 'Репликация, транскрипция и трансляция', icon: Atom },
 }
 
@@ -221,85 +221,93 @@ export function LabFrame({ children, title }: { children: React.ReactNode; title
 }
 
 function MicroscopeLab() {
-  const [zoom, setZoom] = useState(1)
+  const [objective, setObjective] = useState(10)
   const [object, setObject] = useState<'plant' | 'animal'>('plant')
+  const [focus, setFocus] = useState(0)
+  const [light, setLight] = useState(100)
+  const [contrast, setContrast] = useState(100)
+  const [x, setX] = useState(0)
+  const [y, setY] = useState(0)
+  const plant = object === 'plant'
+  const reset = () => {
+    setX(0); setY(0); setFocus(0); setLight(100); setContrast(100); setObjective(10)
+  }
+  const scale = objective / 10
+  const slider = (label: string, value: number, set: (n: number) => void, min: number, max: number) => (
+    <label className="block text-sm text-ink-200">
+      {label} · {value}
+      <input className="block w-full accent-aqua" type="range" min={min} max={max}
+        value={value} onChange={e => set(Number(e.target.value))} />
+    </label>
+  )
   return (
     <div className="space-y-6">
       <LabFrame title="Управление микроскопом">
         <div className="grid gap-6 md:grid-cols-[1fr_280px]">
-          <motion.div
-            key={object}
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.5 }}
-            className="relative aspect-video overflow-hidden rounded-xl border border-ink-700/60 bg-ink-950"
-          >
-            <div className="absolute inset-0 flex items-center justify-center">
-              <motion.svg
-                viewBox="0 0 400 240"
-                className="h-full w-full"
-                animate={{ scale: zoom }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-              >
-                {object === 'plant' ? (
-                  <g>
-                    <motion.rect x="100" y="80" width="200" height="120" rx="10" fill="#14E3C0" opacity="0.85" />
-                    <rect x="100" y="80" width="200" height="120" rx="10" fill="none" stroke="#0a3" strokeWidth="3" />
-                    <motion.circle cx="160" cy="130" r="22" fill="#35BFFF" opacity="0.9" animate={{ r: [22, 24, 22] }} transition={{ duration: 2, repeat: Infinity }} />
-                    <circle cx="160" cy="130" r="10" fill="#0a2a3a" />
-                    <motion.circle cx="240" cy="140" r="14" fill="#35BFFF" opacity="0.8" animate={{ opacity: [0.8, 1, 0.8] }} transition={{ duration: 1.8, repeat: Infinity }} />
-                    <ellipse cx="120" cy="160" rx="10" ry="5" fill="#0a3" />
-                    <ellipse cx="280" cy="165" rx="10" ry="5" fill="#0a3" />
-                  </g>
-                ) : (
-                  <g>
-                    <circle cx="200" cy="120" r="85" fill="none" stroke="#35BFFF" strokeWidth="3" opacity="0.8" />
-                    <circle cx="200" cy="120" r="60" fill="#35BFFF" opacity="0.15" />
-                    <motion.circle cx="180" cy="110" r="14" fill="#14E3C0" opacity="0.9" animate={{ r: [14, 16, 14] }} transition={{ duration: 2.2, repeat: Infinity }} />
-                    <circle cx="215" cy="125" r="10" fill="#14E3C0" opacity="0.8" />
-                    <circle cx="230" cy="100" r="8" fill="#FFB45A" opacity="0.9" />
-                    <circle cx="170" cy="135" r="7" fill="#FFB45A" opacity="0.8" />
-                  </g>
-                )}
-              </motion.svg>
+          <div className="min-w-0 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {(['plant', 'animal'] as const).map(kind => (
+                <button key={kind} aria-pressed={kind === object} onClick={() => { setObject(kind); reset() }}
+                  className={`rounded-lg border px-3 py-2 text-sm ${kind === object ? 'border-aqua text-aqua' : 'border-ink-700 text-ink-300'}`}>
+                  {kind === 'plant' ? 'Лист элодеи' : 'Эпителий щеки'}
+                </button>
+              ))}
             </div>
-            <motion.div
-              className="absolute bottom-2 left-2 rounded bg-ink-950/80 px-2 py-1 text-xs text-ink-300"
-              animate={{ opacity: [0.6, 1, 0.6] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            >
-              Увеличение ×{Math.round(zoom * 400)}
-            </motion.div>
-          </motion.div>
+            <div className="overflow-hidden rounded-xl bg-ink-950">
+              <svg role="img" aria-label={plant ? 'Ряды клеток листа с зелёными хлоропластами' : 'Отдельные клетки эпителия с окрашенными ядрами'}
+                className="block w-full" viewBox={`${x - 180 / scale} ${y - 120 / scale} ${360 / scale} ${240 / scale}`}
+                style={{ filter: `brightness(${light}%) contrast(${contrast}%) blur(${Math.abs(focus) / 8}px)` }}>
+                <defs>
+                  <pattern id="bio-leaf" patternUnits="userSpaceOnUse" x="-39" y="-19" width="160" height="80">
+                    {[0, 1].map(row => [-1, 0, 1].map(col => (
+                      <g key={row + ':' + col} transform={`translate(${80 * col + 24 * row} ${40 * row})`}>
+                        <rect width="80" height="40" rx="3" fill="#a9d4a1" stroke="#427547" strokeWidth="1.5" />
+                        <rect x="6" y="6" width="68" height="28" rx="8" fill="#ddedbf" />
+                        {Array.from({ length: 22 }, (_, i) => {
+                          const cx = i < 18 ? 7 + (i % 9) * 8 : i < 20 ? 4 : 76
+                          const cy = i < 18 ? i < 9 ? 4 : 36 : i % 2 ? 26 : 14
+                          return <ellipse key={i} cx={cx} cy={cy} rx="3.2" ry="1.9" fill={i % 3 ? '#458a30' : '#619932'}
+                            transform={`rotate(${i < 18 ? 21 * Math.sin(i + row + col) : 80} ${cx} ${cy})`} />
+                        })}
+                      </g>
+                    )))}
+                  </pattern>
+                  <pattern id="bio-cheek" patternUnits="userSpaceOnUse" x="-35" y="-35" width="150" height="135">
+                    {[[35,35,4],[109,33,54],[60,99,-38],[121,100,20]].map(([cx,cy,angle]) => (
+                      <g key={cx} transform={`translate(${cx} ${cy}) rotate(${angle})`}>
+                        <path d="M-29 2 Q-28 -21 -13 -24 L12 -21 Q30 -15 28 4 L20 21 Q2 28 -18 21Z"
+                          fill="#80a1d6" fillOpacity=".47" stroke="#677aba" strokeWidth=".8" />
+                        <ellipse rx="7" ry="5" fill="#504689" />
+                        <circle cx="2" cy="-1" r="1.6" fill="#302855" />
+                      </g>
+                    ))}
+                  </pattern>
+                </defs>
+                <rect x="-700" y="-500" width="1400" height="1000" fill="#e1edf4" />
+                <rect x="-700" y="-500" width="1400" height="1000" fill={plant ? 'url(#bio-leaf)' : 'url(#bio-cheek)'} />
+              </svg>
+            </div>
+            <p className="text-sm text-ink-300">Учебная реконструкция · масштаб условный</p>
+            <p className="text-sm text-ink-200">{plant
+              ? 'Найди границу между клетками. При большем увеличении рассмотри зелёные хлоропласты у стенки. Центральную часть занимает вакуоль.'
+              : 'На окрашенном препарате найди тёмное ядро и светлую цитоплазму. Сравни контуры клеток с клетками листа.'}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {slider('По горизонтали', x, setX, -120, 120)}
+              {slider('По вертикали', y, setY, -90, 90)}
+            </div>
+          </div>
           <div className="space-y-4">
-            <div>
-              <p className="mb-2 text-sm font-medium text-ink-200">Объект исследования</p>
-              <div className="flex gap-2">
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => { setObject('plant'); setZoom(1) }}
-                  className={`flex-1 rounded-lg border px-3 py-2 text-sm ${object === 'plant' ? 'border-aqua/70 bg-ink-700/50 text-aqua' : 'border-ink-700/60 text-ink-300'}`}
-                >
-                  Клетка растения
-                </motion.button>
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => { setObject('animal'); setZoom(1) }}
-                  className={`flex-1 rounded-lg border px-3 py-2 text-sm ${object === 'animal' ? 'border-aqua/70 bg-ink-700/50 text-aqua' : 'border-ink-700/60 text-ink-300'}`}
-                >
-                  Клетка животного
-                </motion.button>
-              </div>
+            <p aria-live="polite" className="text-sm text-ink-200">Окуляр 10× · объектив {objective}×<br/><strong className="text-xl text-aqua">Увеличение {objective * 10}×</strong></p>
+            <div className="grid grid-cols-4 gap-1">
+              {[4, 10, 40, 100].map(n => (
+                <button key={n} aria-pressed={objective === n} onClick={() => setObjective(n)}
+                  className={`rounded-lg border py-2 text-sm ${objective === n ? 'border-aqua text-aqua' : 'border-ink-700 text-ink-300'}`}>{n}×</button>
+              ))}
             </div>
-            <div>
-              <p className="mb-2 text-sm font-medium text-ink-200">Увеличение: ×{Math.round(zoom * 400)}</p>
-              <input type="range" min="0.5" max="3" step="0.1" value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="w-full accent-aqua" />
-            </div>
-            <p className="text-xs text-ink-400">
-              {object === 'plant'
-                ? 'Клетка растения: клеточная стенка, хлоропласт, вакуоль. Отличительный признак — наличие клеточной стенки.'
-                : 'Клетка животного: ядро, митохондрии, лизосомы. Отличительный признак — отсутствие клеточной стенки.'}
-            </p>
+            {slider('Фокус', focus, setFocus, -40, 40)}
+            {slider('Освещение, %', light, setLight, 30, 160)}
+            {slider('Контраст, %', contrast, setContrast, 40, 180)}
+            <button className="rounded-lg border border-ink-700 px-3 py-2 text-sm text-aqua" onClick={reset}>Сбросить настройки</button>
           </div>
         </div>
       </LabFrame>
@@ -307,15 +315,15 @@ function MicroscopeLab() {
         <div className="grid gap-3 sm:grid-cols-3">
           {object === 'plant' ? (
             <>
-              <InfoCell title="Клеточная стенка" text="Твердая оболочка из целлюлозы, придаёт форме" color="bg-aqua/20 text-aqua" delay={0} />
+              <InfoCell title="Клеточная стенка" text="Оболочка, содержащая целлюлозу, придаёт клетке форму" color="bg-aqua/20 text-aqua" delay={0} />
               <InfoCell title="Хлоропласт" text="Органелла фотосинтеза, содержит зелёный хлорофилл" color="bg-sky-400/20 text-sky-300" delay={0.1} />
-              <InfoCell title="Боковой вакуоль" text="Огромная вакуоль, занимает большую часть клетки" color="bg-warn/20 text-warn" delay={0.2} />
+              <InfoCell title="Центральная вакуоль" text="Содержит клеточный сок и поддерживает тургор" color="bg-warn/20 text-warn" delay={0.2} />
             </>
           ) : (
             <>
               <InfoCell title="Ядро" text="Центр управления клеткой, содержит ДНК" color="bg-aqua/20 text-aqua" delay={0} />
-              <InfoCell title="Митохондрии" text="Энергетическая станция клетки, синтез АФТ" color="bg-sky-400/20 text-sky-300" delay={0.1} />
-              <InfoCell title="Лизосомы" text="Органеллы переваривания веществ" color="bg-warn/20 text-warn" delay={0.2} />
+              <InfoCell title="Цитоплазма" text="Светлая область между ядром и клеточной мембраной" color="bg-sky-400/20 text-sky-300" delay={0.1} />
+              <InfoCell title="Контур клетки" text="Клетка ограничена мембраной, клеточной стенки нет" color="bg-warn/20 text-warn" delay={0.2} />
             </>
           )}
         </div>

@@ -13,7 +13,7 @@ export function PracticePage() {
   const [scope, setScope] = useState<Scope>({ kind: 'all' })
   const [difficulty, setDifficulty] = useState<'all' | 'Б' | 'П' | 'В'>('all')
   const [started, setStarted] = useState(false)
-  const [correct, setCorrect] = useState(0)
+  const [correct, setCorrect] = useState<number | null>(null)
   const { trackActivity } = useStore()
 
   const questions = useMemo<Question[]>(() => {
@@ -29,7 +29,7 @@ export function PracticePage() {
   }, [scope, difficulty, sections])
 
   const start = () => {
-    setCorrect(0)
+    setCorrect(null)
     setStarted(true)
     trackActivity(0, 0)
   }
@@ -41,9 +41,10 @@ export function PracticePage() {
     <Page>
       <h1 className="text-2xl font-bold">Тренировка заданий</h1>
       <p className="mt-1 text-sm text-ink-300">
-        В банке {TOTAL_QUESTIONS} уникальных задач в формате ЕГЭ с решением и разбором ошибок. Выберите область и сложность.
+        В банке {TOTAL_QUESTIONS} тренировочных заданий по конспектам BIOVERSE. Это не официальный банк ФИПИ. Выберите область и сложность.
       </p>
 
+      {!started && correct !== null && <p role="status" className="mt-4 text-aqua">Тренировка завершена. Верных ответов — {correct}.</p>}
       {!started ? (
         <div className="mt-8 space-y-8">
           <Card className="p-5">
@@ -130,9 +131,6 @@ export function PracticePage() {
             </button>
           </div>
           <QuestionRunner questions={questions} onComplete={(c) => { setCorrect(c); setStarted(false) }} />
-          {started && correct > 0 && (
-            <p className="mt-4 text-sm text-ink-400">Верно решено: {correct} заданий.</p>
-          )}
         </>
       )}
     </Page>
