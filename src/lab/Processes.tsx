@@ -112,6 +112,14 @@ function Protein(){
  <g fill="white" fontSize="11"><text x="9" y="15">3′ · матрица ведущей цепи</text><text x="9" y="62">5′ → 3′</text><text x="9" y="102">3′ ← 5′</text><text x="9" y="148">5′ · фрагменты Оказаки над матрицей</text></g></svg>
  <p>Вилка движется вправо. Верхняя дочерняя цепь растёт непрерывно, нижняя — фрагментами, каждый от 5′ к 3′. После соединения фрагментов обе копии содержат одну старую и одну новую цепь.</p></>:mode===1?<p>РНК-полимераза читает матрицу 3′ → 5′. Продукт совпадает с кодирующей цепью по порядку оснований с заменой T на U.</p>:<>
  <div className="rounded-xl border border-aqua/50 bg-ink-800 p-4">
+ <svg viewBox="0 0 340 163" className="w-full max-w-lg" aria-label="Схема рибосомы и тРНК">
+ <g transform={`translate(${52+step*76} 0)`}>
+ <ellipse cy="95" rx="47" ry="42" fill="#1f797b"/><ellipse cy="139" rx="41" ry="16" fill="#28519b"/>
+ {step<3?<><path d="M-17 94H17M0 94V45M-15 66H15" stroke="#f4c069" strokeWidth="7" strokeLinecap="round"/><text y="112" fill="white" fontSize="12" textAnchor="middle">{anticodon}</text></>:<text y="88" textAnchor="middle" fill="white" fontSize="13">Стоп</text>}</g>
+ <path d="M14 121H326" stroke="#56d2ce" strokeWidth="3"/>
+ {codons.map((c,i)=><text key={i} x={52+i*76} y="138" fontSize="13" fill="white" textAnchor="middle">{c}</text>)}
+ {codons.slice(0,Math.min(3,step+1)).map((c,i)=><g key={i} transform={`translate(${52+Math.min(2,step)*76-i*37} ${35-i*5})`}><circle r="17" fill="#ffc270"/><text textAnchor="middle" y="4" fontSize="11" fill="#151629">{codes[codons[Math.min(step,2)-i]]}</text></g>)}
+ </svg>
  Рибосома · {codons[step]} → {codes[codons[step]]}
  {step!==3?row('тРНК · антикодон',anticodon,true):<p>Для стоп-кодона нет тРНК. Фактор терминации освобождает цепь.</p>}
  Полипептид · {codons.slice(0,Math.min(3,step+1)).map(c=>codes[c]).join(' — ')}</div>

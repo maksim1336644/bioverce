@@ -28,3 +28,13 @@
 @media(min-width:850px){.lv-layout{grid-template-columns:minmax(0,1fr) minmax(245px,29%)}.lv aside{max-height:63vh}}
 @media(max-width:640px){.lab-space :where(div,section,article,label){min-width:0}.lab-space .lv-info{position:static}.lab-space :where(select){font-size:14px}.lab-space .lv-row button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.lab-space *{animation:none!important;transition:none!important}}
+.lab-space .btn-aqua,.lab-space button.bg-aqua{background:#26e2be;color:#042022;font-weight:600}
+.lab-space .glass{background:#0c1d30;border:1px solid #243e54;border-radius:16px}
+.lab-space .text-aqua-light{color:#85fae3}
+.lab-space .bg-ink-panel{background:#0c1d30}
+.lab-space button,.lab-space select{white-space:normal}
+.lab-space table input{padding:6px 1px;font-size:12px}
+.lab-space summary{cursor:pointer}
+.lab-space :focus-visible,.lv :focus-visible{outline:2px solid #ffca75;outline-offset:2px}
+.lab-space svg text{font-family:system-ui,sans-serif}
+@media(max-width:480px){.lab-space .lv-tools button{padding:.5rem .56rem}.lab-space select{margin-left:0}.lab-space .lv-canvas{height:320px}}

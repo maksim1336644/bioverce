@@ -162,7 +162,8 @@ function Diagram({id}:{id:string}){
         <path d="M108 24Q39 20 30 80L25 163M132 24Q201 20 210 80L215 163" stroke="#93b1cd" strokeWidth="4" fill="none"/>
         <g style={{transformOrigin:'120px 34px',transform:inhale?'scale(1)':'scale(.87,.74)',transition:'transform .6s'}}>
           <path d="M110 45Q44 28 39 155L109 135ZM130 45Q196 28 201 155L131 135Z" fill="#ac627d"/>
-          <path d="M120 3V62L73 101M120 62L167 101" stroke="#5eaabf" strokeWidth="10" fill="none"/>
+          <path d={inhale?'M120 8V56L113 45M120 56L127 45':'M120 55V7L113 17M120 7L127 17'} stroke="#ffe091" strokeWidth="4" fill="none"/>
+          <path d="M120 3V62L73 101M120 62L167 101" stroke="#5eaabf" strokeOpacity=".55" strokeWidth="10" fill="none"/>
         </g>
         <path d="M27 167Q120 97 213 167" style={{transformOrigin:'120px 167px',transform:inhale?'scaleY(.36)':'scaleY(1.55)',transition:'transform .6s'}} stroke="#ffc080" strokeWidth="8" fill="none"/>
       </svg>
@@ -171,6 +172,7 @@ function Diagram({id}:{id:string}){
         <p className="text-sm text-ink-200">{inhale?'Диафрагма сокращается и уплощается, рёбра поднимаются. Объём грудной полости увеличивается, давление в альвеолах становится ниже атмосферного, и воздух входит в лёгкие.':'При спокойном выдохе диафрагма расслабляется, её купол поднимается, рёбра опускаются. Объём лёгких уменьшается, давление в альвеолах становится выше атмосферного, и воздух выходит.'}</p>
       </div>
     </div>}
+    {id==='nephron' && <RenalTransfer/>}
     {id==='nephron' && <p className="text-sm text-ink-300">Слева показана почка в разрезе. Почечное тельце находится в корковом веществе. Красный путь обозначает сосуды, цветные канальцы ведут фильтрат. В конечной моче остаются вода, мочевина, избыток солей и другие продукты обмена.</p>}
     {id==='digestive' && <details><summary className="cursor-pointer text-aqua">Протоки и ворсинка кишечника</summary><div className="mt-2 flex flex-wrap items-center gap-4">
       <svg viewBox="0 0 140 170" width="130" aria-label="Ворсинка кишечника">
@@ -470,4 +472,35 @@ export default function Anatomy({id}:{id:string}){
   if(id==='cardiac')return <Heart/>
   if(id==='nervous')return <Nerve/>
   return lessons[id]?<Diagram key={id} id={id}/>:null
+}
+
+function RenalTransfer(){
+ const [mode,pick]=useState(0)
+ const rows=[
+ ['Фильтрация','Из клубочка в капсулу','Давление продвигает воду и небольшие растворённые вещества через фильтрационный барьер. Клетки крови и большая часть белков остаются в сосуде.'],
+ ['Реабсорбция','Из канальца в кровь','Глюкоза всасывается в проксимальном канальце. За растворёнными веществами по осмотическому градиенту следует вода.'],
+ ['Секреция','Из крови в просвет канальца','Клетки канальца выделяют ионы H⁺ в просвет. Это помогает регулировать кислотно-щелочное равновесие.'],
+ ['Конечная моча','По собирательной трубочке','Несколько нефронов отводят жидкость в общую трубочку. АДГ усиливает возврат воды. Моча поступает через сосочковые протоки в почечные чашечки.']
+ ]
+ return <div className="space-y-3 rounded-xl bg-ink-900 p-4">
+ <h3>Кровь и фильтрат · увеличение</h3>
+ <div className="lab-tabs">{rows.map(([label],i)=><button key={i} aria-pressed={i===mode} onClick={()=>pick(i)}>{label}</button>)}</div>
+ <svg className="mx-auto w-full max-w-xl" viewBox="0 0 370 204" aria-label={rows[mode][1]}>
+ <rect x="8" y="8" width="354" height="188" rx="18" fill="#061321"/>
+ {mode===0?<g>
+ <path d="M144 43C42 26 31 175 143 166Q196 162 230 135H346M141 65C75 49 67 148 143 143Q193 141 223 111H346" fill="#3f6b75" stroke="#8bebe2" strokeWidth="3"/>
+ <path d="M348 42H171C109 40 96 95 133 108S193 99 177 79S121 79 125 104S167 137 188 99Q209 68 247 73H346" stroke="#e86d77" strokeWidth="10" fill="none"/>
+ <path d="M313 35l-12 7 12 7M302 66l12 7-12 7M287 117l12 7-12 7" fill="none" stroke="white" strokeWidth="2"/>
+ <path d="M134 115l-9 31 -5 -10m5 10 10 -6M175 120l4 19 -7 -7m7 7 5 -10" fill="none" stroke="#ffcb6a" strokeWidth="3"/>
+ <g fill="white" fontSize="11"><text x="147" y="27">Приносящая артериола</text><text x="210" y="94">Выносящая артериола</text><text x="217" y="154">В каналец →</text><text x="24" y="185">Полость капсулы</text></g></g>:<g>
+ <rect x="42" y="45" width="70" height="125" rx="22" fill="#9b3e57"/>
+ <path d="M244 44V170M320 44V170" stroke="#5bb8c2" strokeWidth="14"/>
+ <path d="M76 65V150l-7 -9m7 9 7 -9M282 65V150l-7 -9m7 9 7 -9" fill="none" stroke="white" strokeWidth="2"/>
+ <path d={mode===2?'M81 103H279l-10 -6m10 6-10 6':mode===1?'M278 103H85l10 -6m-10 6 10 6':'M282 52V171l-7 -9m7 9 7 -9'} fill="none" stroke="#ffcc64" strokeWidth="4"/>
+ <g fill="white" fontSize="13" textAnchor="middle"><text x="77" y="30">Капилляр</text><text x="282" y="30">{mode===3?'Трубочка':'Каналец'}</text><text x="174" y="83">{['','Глюкоза','H⁺','Моча'][mode]}</text></g>
+ </g>}</svg>
+ <strong className="text-aqua">{rows[mode][1]}</strong><p>{rows[mode][2]}</p>
+ <details><summary>Сравнить состав в норме</summary>
+ <p>Плазма — вода, соли, глюкоза, мочевина и белки. Первичная моча — сходные малые молекулы и следы белка. Конечная моча — вода, мочевина, избыток ионов и другие продукты обмена. Глюкоза в норме практически полностью реабсорбируется.</p></details>
+ </div>
 }

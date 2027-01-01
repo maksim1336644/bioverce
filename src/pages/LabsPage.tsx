@@ -157,7 +157,7 @@ export function LabsPage() {
             <div className="lab-space mt-6" data-scene={lab}>
              <Guard key={lab} hint={explanations[registry[lab].i]}>
              <Suspense fallback={<p role="status">Открываем опыт…</p>}>
-              {['cell3d','molecular','organelle','division'].includes(lab)&&<Cells key={lab} id={lab} initial={Number(params.get('object'))||0}/>}
+              {['cell3d','molecular','organelle','division'].includes(lab)&&<Cells key={lab+params.get('object')} id={lab} initial={Number(params.get('object'))||0}/>}
               {['anatomy','nervous','nephron','respiratory','digestive','cardiac'].includes(lab)&&<Anatomy key={lab} id={lab}/>}
               {lab === 'microscope' && <><Scope/><details className="mt-4"><summary className="cursor-pointer p-3 text-aqua">Учебные реконструкции · лист элодеи и эпителий щеки</summary><MicroscopeLab/></details></>}
               {lab === 'division' && <DivisionLab />}

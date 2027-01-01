@@ -55,6 +55,13 @@ function Evolution(){
     <Tabs items={['Против aa','Против AA','Преимущество Aa','Против Aa','Без отбора','Смена среды']} i={mode} on={select}/>
     {mode===5&&<Panel><Slider title="Поколение смены среды" n={shift} min={1} max={29} on={move}/><p>Сначала преимущество у носителей доминантной окраски A–. После смены фона преимущество получают особи aa.</p></Panel>}
     <Tabs items={['Аллель A','Признак A–','Число выживших']} i={graph} on={show}/>
+    <Frame name="Модель популяции, двадцать условных особей" h={86}>
+      {seq(20).map(i=><g key={i} transform={'translate('+(24+(i%10)*45)+' '+(21+Math.floor(i/10)*42)+')'}>
+        <ellipse rx="12" ry="15" fill={i<Math.round(20*(1-b*b))?gold:blue}/>
+        <circle cy="-12" r="6" fill={ink}/><path d="M0 -6V14" stroke={ink} strokeWidth="2"/>
+        {i>=Math.round(20*(1-b*b))&&<circle r="4" fill="white"/>}</g>)}
+    </Frame>
+    <small>Условные особи поколения {n}. Золотистые — A–, с пятном — aa. Показаны округлённые доли среди зигот, без случайной выборки.</small>
     <Frame name="Динамика показателя на протяжении тридцати поколений" h={246}>
       {seq(5).map(i=><g key={i}><path d={`M57 ${24+i*42}H433`} stroke="#456279" strokeDasharray="3 6"/><text x="30" y={29+i*42}>{graph===2?1000-i*250:(100-i*25)+'%'}</text></g>)}
       <path d={`M57 ${192-neutral*168}H433`} stroke={gold} strokeDasharray="6 4"/>
@@ -104,6 +111,18 @@ function Genetics(){
     <Tabs items={['Один ген','Неполное доминирование','Два независимых гена','Х-сцепленный признак']} i={m} on={i=>{mode(i);mother(0);father(0);reset()}}/>
     <p className="text-sm text-slate-300">{['Семена гороха. A даёт жёлтую окраску, aa — зелёную.','Ночная красавица. У AA цветки красные, у Aa розовые, у aa белые.','Горох. A определяет жёлтую окраску, a зелёную. B даёт гладкую поверхность, b морщинистую. Гены наследуются независимо при полном доминировании.','Рецессивный признак проявляется при XᵃXᵃ или XᵃY. Вероятности рассчитаны среди всех потомков.'][m]}</p>
     <div className="grid grid-cols-2 gap-3">{[female,male].map((pool,i)=><label key={i} className="text-sm">{i?'Отец':'Мать'}<select className="ml-3 rounded-lg border border-slate-600 bg-ink-panel p-2" value={i?y:x} onChange={e=>{(i?father:mother)(+e.target.value);reset()}}>{pool.map((g,j)=><option key={g} value={j}>{format(g)}</option>)}</select></label>)}</div>
+    <Frame name="Хромосомы родителей и положение локусов" h={120}>
+      {[female[x],male[y]].map((g,j)=><g key={j} transform={'translate('+(j?345:115)+' 0)'}>
+        <text x={0} y={17} fontSize={13} textAnchor="middle">{format(g)}</text>
+        {g.split('').map((v,i)=>{
+          const dx=(i-(g.length-1)/2)*32+(g.length===4?(i<2?-12:12):0)
+          return <g key={i} transform={'translate('+dx+' 0)'}>
+            <path d={'M0 32V'+(v==='Y'?51:75)} stroke={i<2?blue:mint} strokeWidth={13} strokeLinecap="round"/>
+            {v!=='Y'&&<path d="M-8 50H8" stroke={gold} strokeWidth={4}/>}
+            <text x={0} y={99} textAnchor="middle" fontSize="14">{v}</text></g>})}
+      </g>)}
+    </Frame>
+    <p>Черта отмечает локус. {m===3?'У Y-хромосомы в этой задаче соответствующего аллеля нет.':m===2?'Гены A и B расположены в разных парах хромосом.':'Оба аллеля занимают один и тот же локус в гомологах.'}</p>
     <Tabs items={['Разобрать','Заполнить самостоятельно']} i={test} on={i=>{practice(i);reset()}}/>
     {test===1&&<p className="text-sm">Впиши гаметы латиницей, начиная с заглавных аллелей. В каждой паре пиши заглавный аллель первым. {m===3?'Обозначай Xᴬ как A, Xᵃ как a. Y ставь последним.':m===2?'Порядок гамет AB, Ab, aB, ab.':''}</p>}
     <table className="mx-auto w-full max-w-lg table-fixed border-separate border-spacing-1 text-center"><thead><tr className="text-sky"><th>♀ / ♂</th>{cols.map((_,i)=><th key={i} className="py-2">{cell('c'+i)}</th>)}</tr></thead><tbody>
@@ -175,14 +194,27 @@ function Botany(){
 }
 function Ecology(){
   const [mode,view]=useState(0),[loss,remove]=useState(0),[e,eff]=useState(10),[base,energy]=useState(10000)
+  const [path,route]=useState<number[]>([])
+  const [hint,tell]=useState('')
   const names=['Трава','Кузнечик','Полёвка','Лягушка','Уж','Ястреб']
   const xy=[[67,130],[166,54],[166,202],[283,54],[283,202],[401,130]]
   const edges=mode===1?[[0,1],[1,3],[3,4],[4,5]]:[[0,1],[0,2],[1,3],[3,4],[2,4],[2,5],[4,5]]
+  useEffect(()=>{route([]);tell('')},[loss])
   const alive=[false,false,false,false,false,false]
   for(const i of [0,1,2,3,4,5])alive[i]=loss!==i+1&&(i===0||edges.some(([a,b])=>b===i&&alive[a]))
   const missing=names.filter((_,i)=>!alive[i]&&i+1!==loss&&(mode!==1||i!==2))
   return <><h3 className="text-lg font-semibold">Луговая экосистема</h3>
-    <Tabs items={['Пищевая сеть','Цепь и энергия','Круговорот веществ']} i={mode} on={v=>{view(v);remove(0)}}/>
+    <Tabs items={['Пищевая сеть','Цепь и энергия','Круговорот веществ']} i={mode} on={v=>{view(v);remove(0);route([]);tell('')}}/>
+    {mode!==2&&<Panel><b>Составь цепь от продуцента до ястреба</b>
+      <div className="lab-tabs">{names.map((name,i)=>mode===1&&i===2?null:<button key={i} disabled={!alive[i]} onClick={()=>{
+        if(path.length===0?i!==0:!edges.some(([a,b])=>a===path[path.length-1]&&b===i)){
+          tell(!path.length?'Начни с растения, которое образует органические вещества.':'В этой модели '+name.toLowerCase()+' не питается выбранным организмом. Стрелка направлена к потребителю.');return
+        }
+        route([...path,i]);tell(i===5?'Цепь собрана. Часть энергии на каждом уровне рассеивается в виде тепла.':'Кто питается этим организмом?')
+      }}>{name}</button>)}</div>
+      <p role="status">{path.map(i=>names[i]).join(' → ')} {hint}</p>
+      <button onClick={()=>{route([]);tell('')}}>Очистить цепь</button>
+    </Panel>}
     {mode!==2?<><Frame name="Стрелки от пищи к потребителю">
       <defs><marker id="foodArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill={mint}/></marker></defs>
       {edges.map(([a,b])=>{const [x,y]=xy[a],[u,v]=xy[b];const k=1/Math.max(Math.abs(u-x)/48,Math.abs(v-y)/22)

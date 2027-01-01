@@ -192,12 +192,15 @@ function cells(i:number){
     part('mem','Плазматическая мембрана','Липидный бислой с белками контролирует поступление веществ и передачу сигналов.',<group>{plant?<mesh><boxGeometry args={[5.1,3.62,2.16]}/><meshStandardMaterial color={aqua} transparent opacity={.12} depthWrite={false}/></mesh>:ball([0,0,0],[2.58,bacterium?1:1.96,1.41],aqua,.14)}</group>),
   ]
   if(plant||bacterium)common.push(part('wall','Клеточная стенка',plant?'Целлюлозная стенка препятствует разрыву клетки при поступлении воды.':'У большинства бактерий в состав стенки входит муреин.',
-    plant?<group>{[-1,1].map(z=><group key={z} position={[0,0,z*1.16]}><Fiber pts={[[-2.61,-1.9,0],[2.61,-1.9,0],[2.61,1.9,0],[-2.61,1.9,0],[-2.61,-1.9,0]]} c={lime} r={.059}/></group>)}{seq(4,j=><Fiber key={j} pts={[[j%2?2.61:-2.61,j>1?1.9:-1.9,-1.16],[j%2?2.61:-2.61,j>1?1.9:-1.9,1.16]]} c={lime} r={.06}/>)}</group>:ball([0,0,0],[2.66,1.09,1.5],lime,.12)))
+    plant?<group><mesh><boxGeometry args={[5.22,3.8,2.32]}/><meshStandardMaterial color={lime} opacity={.09} transparent depthWrite={false}/></mesh>{[-1,1].map(z=><group key={z} position={[0,0,z*1.16]}><Fiber pts={[[-2.61,-1.9,0],[2.61,-1.9,0],[2.61,1.9,0],[-2.61,1.9,0],[-2.61,-1.9,0]]} c={lime} r={.059}/></group>)}{seq(4,j=><Fiber key={j} pts={[[j%2?2.61:-2.61,j>1?1.9:-1.9,-1.16],[j%2?2.61:-2.61,j>1?1.9:-1.9,1.16]]} c={lime} r={.06}/>)}</group>:ball([0,0,0],[2.66,1.09,1.5],lime,.12)))
   if(bacterium)return [...common,
     part('dna','Нуклеоид','Основная ДНК этой бактерии представлена кольцевой молекулой.',<Fiber loop pts={seq(160,j=>{const t=j*tau/160;return [1.39*cos(t)+.25*sin(14*t),.44*sin(5*t),.42*cos(9*t)]})} c={pink} r={.043}/>),
     part('rib','Рибосомы 70S','Синтезируют белок в цитоплазме.',<group>{seq(32,j=>ball([1.85*cos(j),.58*sin(j*2.4),.57*sin(j)],.069,gold,1,j))}</group>),
     part('tail','Жгутик','Поворот жгутика приводит бактерию в движение.',<Fiber pts={seq(40,j=>[2.51+.066*j,.27*sin(j*.32),.27*cos(j*.32)])} c={aqua} r={.042}/>)]
   return [...common,
+    part('cyto','Цитоплазма','В цитозоле между органеллами идёт гликолиз. В зрелой клетке листа слой цитоплазмы оттеснён к стенке вакуолью.',plant?<group>{[-1,1].map(y=>ball([0,y*1.61,0],[2.38,.16,.88],blue,.18,y))}</group>:ball([0,0,0],[2.46,1.87,1.32],blue,.08)),
+    part('free','Свободные рибосомы','В цитозоле рибосомы собирают полипептиды по матрице мРНК.',<group>{seq(13,j=>ball([plant?2.18*cos(j*.21):1.98*cos(j*.5),plant?1.52:1.44*sin(j*.5),.19*sin(j*31)],.038,gold,1,j))}</group>),
+    part('ves','Транспортные везикулы','Пузырьки переносят белки между ЭПС и аппаратом Гольджи и к мембране для секреции.',<group>{seq(4,j=>ball([plant?2.19:1.31+j*.26,plant?-.9+j*.42:.08+j*.2,.26],.081,pink,.9,j))}</group>),
     part('n','Ядро','Хранит наследственную информацию. Здесь образуются молекулы РНК.',placed(nucleus(),plant?[-1.67,.12,.12]:[-.59,.15,0],plant?.56:.91)),
     part('m','Митохондрии','Преобразуют энергию органических соединений в энергию АТФ. Растения также осуществляют клеточное дыхание.',<group>{placed(mtParts(),plant?[1.88,1.36,0]:[1.38,.91,0],.26,.28)}{placed(mtParts(),[-1.7,-.87,0],.23,-.45)}</group>),
     part('er','ЭПС','Цистерны с рибосомами участвуют в синтезе и транспорте белков.',placed(sacs(true),plant?[-1.69,1.23,0]:[-.48,-1.16,.05],.45)),
@@ -348,6 +351,7 @@ const secretion=[
   ['n','С ядра начинается передача информации. По матрице ДНК синтезируется РНК. Зрелая иРНК выходит через пору.'],
   ['er','Рибосома на шероховатой ЭПС синтезирует белок. Он поступает в цистерну ЭПС, затем транспортный пузырёк доставляет его к аппарату Гольджи.'],
   ['g','Белок модифицируется и сортируется. Секреторный пузырёк отпочковывается и перемещается к мембране.'],
+  ['ves','Везикула доставляет секреторный белок к плазматической мембране.'],
   ['mem','Пузырёк сливается с плазматической мембраной. Белок высвобождается наружу при экзоцитозе.'],
 ]
 export default function Cells({id,initial=0}:{id:string,initial?:number}){
@@ -376,6 +380,8 @@ export default function Cells({id,initial=0}:{id:string,initial?:number}){
       <div className="flex flex-wrap gap-2">{secretion.map(([key],i)=><button key={key} className={'rounded-lg px-3 py-2 text-sm '+(step===i?'bg-aqua text-ink-950':'bg-ink-800')} onClick={()=>{setActive(key);setStep(i)}}>{i+1}. {parts.find(p=>p.id===key)?.name}</button>)}</div>
       {step>=0&&<p className="mt-3 text-sm text-ink-200" role="status">{secretion[step][1]}</p>}
     </div>}
+    {id==='cell3d'&&index!==2&&<div className="lab-tabs"><a className="text-aqua" href={'#/labs?lab=organelle&object='+(({n:2,m:0,cp:1,g:3,v:8,er:5,l:7,free:6,c:9} as Record<string,number>)[active]??0)}>Открыть атлас органелл ↗</a></div>}
+    {id==='division'&&<a className="text-aqua" href="#/labs?lab=molecular">Увеличение · от хромосомы к спирали ДНК ↗</a>}
     <Viewer key={id+index} title={name} parts={parts} fallback={<Diagram parts={parts} active={active||parts[0].id}/>} active={active||parts[0].id} onSelect={key=>{setActive(key);setStep(-1)}}/>
   </section>
 }
