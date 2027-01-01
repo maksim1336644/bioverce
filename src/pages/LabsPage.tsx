@@ -348,112 +348,97 @@ export function InfoCell({ title, text, color, delay }: { title: string; text: s
 }
 
 function DivisionLab() {
-  const phases = ['Интерфаза', 'Профаза', 'Метафаза', 'Анафаза', 'Телофаза']
+  const [meiosis, setMeiosis] = useState(false)
   const [phase, setPhase] = useState(0)
   const [play, setPlay] = useState(false)
-
-  useEffect(() => {
-    if (play) {
-      const t = setInterval(() => setPhase((p) => (p + 1) % phases.length), 1500)
-      return () => clearInterval(t)
-    }
-  }, [play])
-
-  const desc = [
-    'Клетка готовится к делению: синтезируется ДНК, клетка растёт.',
-    'Хромосомы конденсируются, ядерная оболочка распадается, формируется веретено деления.',
-    'Хромосомы выстраиваются по экватору клетки.',
-    'Хромосомы расходятся к полюсам клетки, разъединяются хроматиды.',
-    'Образованы два дочерних ядра, клетка делится на две.',
+  const stages = [
+    ['Интерфаза · G₁', '2n2c', 'До репликации каждая хромосома содержит одну молекулу ДНК.'],
+    ['Интерфаза · G₂', '2n4c', 'В прошедшей S-фазе ДНК удвоилась. Число хромосом осталось прежним.'],
+    ...(meiosis ? [
+      ['Профаза I', '2n4c', 'Гомологи сближаются и образуют бивалент. Возможен кроссинговер, который на схеме опущен.'],
+      ['Метафаза I', '2n4c', 'Бивалент располагается на экваторе. Каждый гомолог связан со своим полюсом.'],
+      ['Анафаза I', '2n4c', 'Расходятся гомологи. Сестринские хроматиды остаются вместе. У каждого полюса n2c.'],
+      ['Телофаза I и цитокинез', 'n2c', 'Получились две гаплоидные клетки. Перед вторым делением ДНК не удваивается.'],
+      ['Профаза II', 'n2c', 'В каждой клетке формируется новое веретено деления.'],
+      ['Метафаза II', 'n2c', 'Хромосомы располагаются поодиночке на экваторе каждой клетки.'],
+      ['Анафаза II', '2n2c', 'Сестринские хроматиды становятся самостоятельными хромосомами. У каждого полюса nc.'],
+      ['Телофаза II и цитокинез', 'nc', 'После двух делений образовались четыре гаплоидные клетки.']
+    ] : [
+      ['Профаза', '2n4c', 'Хромосомы уплотняются. Каждый гомолог состоит из двух сестринских хроматид.'],
+      ['Метафаза', '2n4c', 'Хромосомы выстраиваются поодиночке на экваторе клетки.'],
+      ['Анафаза', '4n4c', 'Сестринские хроматиды становятся самостоятельными хромосомами. У каждого полюса 2n2c.'],
+      ['Телофаза и цитокинез', '2n2c', 'После разделения цитоплазмы у каждой дочерней клетки исходный набор хромосом.']
+    ])
   ]
+  const last = stages.length - 1
+  const [name, formula, explanation] = stages[phase]
+  const count = phase === 9 ? 4 : phase >= 5 ? 2 : 1
+  const separating = phase === 4 || phase === 8
+  const aligned = phase === 3 || phase === 7
+  const paired = meiosis && phase >= 2 && phase <= 4
+  const duplicated = phase > 0 && (phase < 4 || (meiosis && phase < 8))
+  const jump = (index: number) => { setPlay(false); setPhase(index) }
+  useEffect(() => {
+    if (!play) return
+    if (phase === last) { setPlay(false); return }
+    const timer = setTimeout(() => setPhase(phase + 1), 4000)
+    return () => clearTimeout(timer)
+  }, [phase, play, last])
 
+  const button = 'rounded-lg border border-ink-700 px-3 py-2 text-sm text-ink-200 disabled:opacity-40'
   return (
-    <LabFrame title="Симулятор митоз">
-      <div className="grid gap-6 md:grid-cols-[1fr_300px]">
-        <motion.div
-          key={phase}
-          initial={{ opacity: 0.4, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative aspect-square overflow-hidden rounded-xl border border-ink-700/60 bg-ink-950"
-        >
-          <svg viewBox="0 0 300 300" className="h-full w-full">
-            <motion.circle cx="150" cy="150" r="130" fill="none" stroke="#35BFFF" strokeWidth="2" opacity="0.5" animate={{ opacity: [0.3, 0.6, 0.3] }} transition={{ duration: 3, repeat: Infinity }} />
-            {phase === 0 && (
-              <g>
-                <motion.circle cx="150" cy="150" r="30" fill="#14E3C0" opacity="0.9" animate={{ r: [30, 34, 30] }} transition={{ duration: 2.5, repeat: Infinity }} />
-                <circle cx="150" cy="150" r="15" fill="#0a2a3a" />
+    <LabFrame title="Деление клетки">
+      <div className="mb-4 flex gap-2">
+        {['Митоз', 'Мейоз'].map((label, i) =>
+          <button key={label} aria-pressed={meiosis === Boolean(i)} className={button + (meiosis === Boolean(i) ? ' bg-aqua/20' : '')}
+            onClick={() => { jump(0); setMeiosis(Boolean(i)) }}>{label}</button>)}
+      </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div>
+          <svg viewBox="0 0 320 280" className="w-full rounded-xl bg-ink-950" role="img" aria-label={name + ', клеток на схеме ' + count}>
+            {Array.from({length: count}, (_, cell) => {
+              const colors = ['#14e3c0', '#ffb45a']
+              const ids = meiosis && phase >= 5 ? [cell % 2] : [0, 1]
+              const cx = count === 1 ? 160 : cell % 2 ? 237 : 83
+              const cy = count < 4 ? 140 : cell < 2 ? 73 : 207
+              return <g key={cell} transform={`translate(${cx} ${cy}) scale(${count === 1 ? 1 : 0.55})`}>
+                <circle r="113" fill="#10283b" stroke="#35bfff" strokeWidth="2" />
+                {(phase < 2 || phase === 5 || phase === last) && <circle r="76" fill="#061724" stroke="#386581" />}
+                {aligned && <path d="M0 -96V96" stroke="#8faec8" strokeDasharray="4 6" />}
+                {(aligned || separating) && [-95,95].map(x => <circle key={x} cx={x} r="5" fill="#abdaff" />)}
+                {ids.flatMap(id => (separating && !paired ? [-1,1] : [0]).map(side => {
+                  const dir = id ? 1 : -1
+                  const x = paired ? dir * (separating ? 59 : 16) : separating ? 59 * side : aligned ? 0 : ids.length === 1 ? 0 : dir * 31
+                  const y = paired || ids.length === 1 ? 0 : dir * 27
+                  return <g key={id + ':' + side}>
+                    {(aligned || separating) && (paired ? [dir] : separating ? [side] : [-1,1]).map(p =>
+                      <line key={p} x1={95*p} y1="0" x2={x} y2={y} stroke="#7cadce" strokeWidth="2" />)}
+                    <motion.g initial={false} animate={{ x, y }} transition={{duration:0.45}}>
+                      <path d={phase < 2 ? 'M-5 -21Q9 -13 -3 0T3 21' : 'M-10 -19L10 19'} stroke={colors[id]} strokeWidth="8" strokeLinecap="round" fill="none" />
+                      {duplicated && <path d={phase === 1 ? 'M8 -21Q22 -13 10 0T16 21' : 'M10 -19L-10 19'} stroke={colors[id]} strokeWidth="8" strokeLinecap="round" fill="none" />}
+                      {phase >= 2 && <circle r="3" fill="white" />}
+                    </motion.g>
+                  </g>
+                }))}
               </g>
-            )}
-            {phase === 1 && (
-              <g>
-                <circle cx="150" cy="150" r="60" fill="none" stroke="#35BFFF" strokeWidth="2" />
-                {['a', 'b', 'c'].map((k, i) => (
-                  <motion.g key={k} initial={{ opacity: 0, scale: 0.5 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.15 }}>
-                    <line x1="150" y1="150" x2={90 + i * 20} y2={80 + i * 30} stroke="#FFB45A" strokeWidth="1.5" />
-                    <circle cx={90 + i * 20} cy={80 + i * 30} r="6" fill="#FFB45A" />
-                  </motion.g>
-                ))}
-              </g>
-            )}
-            {phase === 2 && (
-              <g>
-                <line x1="100" y1="150" x2="200" y2="150" stroke="#FFB45A" strokeWidth="1.5" />
-                {['a', 'b'].map((k, i) => (
-                  <motion.rect key={k} x={135 + i * 20} y="140" width="10" height="20" fill="#FFB45A" initial={{ opacity: 0, y: 100 }} animate={{ opacity: 1, y: 140 }} transition={{ delay: i * 0.2 }} />
-                ))}
-              </g>
-            )}
-            {phase === 3 && (
-              <g>
-                {[
-                  [90, 120], [90, 180], [210, 120], [210, 180],
-                ].map(([x, y], i) => (
-                  <motion.circle key={i} cx={x} cy={y} r="8" fill="#FFB45A" initial={{ opacity: 0, scale: 0 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.12 }} />
-                ))}
-                <line x1="150" y1="150" x2="90" y2="120" stroke="#35BFFF" strokeWidth="1.5" />
-                <line x1="150" y1="150" x2="210" y2="120" stroke="#35BFFF" strokeWidth="1.5" />
-                <line x1="150" y1="150" x2="90" y2="180" stroke="#35BFFF" strokeWidth="1.5" />
-                <line x1="150" y1="150" x2="210" y2="180" stroke="#35BFFF" strokeWidth="1.5" />
-              </g>
-            )}
-            {phase === 4 && (
-              <g>
-                {[[90, 120], [90, 180], [210, 120], [210, 180]].map(([x, y], i) => (
-                  <motion.circle key={i} cx={x} cy={y} r="22" fill="none" stroke="#14E3C0" strokeWidth="2" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.15 }} />
-                ))}
-              </g>
-            )}
+            })}
           </svg>
-        </motion.div>
+          <p className="mt-2 text-xs text-ink-300">Условная схема · 2n = 2. Цвета обозначают два гомолога. Белая точка обозначает центромеру.</p>
+        </div>
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-1.5">
-            {phases.map((p, i) => (
-              <motion.button
-                key={p}
-                whileTap={{ scale: 0.92 }}
-                onClick={() => setPhase(i)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs transition ${i === phase ? 'bg-aqua text-ink-950 font-bold' : 'bg-ink-700/60 text-ink-300'}`}
-              >
-                {p}
-              </motion.button>
-            ))}
+          <select className="w-full rounded-lg bg-ink-950 p-3 text-ink-200" aria-label="Стадия деления" value={phase} onChange={e => jump(Number(e.target.value))}>
+            {stages.map(([label], i) => <option key={label} value={i}>{i+1}. {label}</option>)}
+          </select>
+          <div aria-live="polite">
+            <strong className="text-xl text-aqua">{formula}</strong> <span className="text-sm text-ink-300">в одной клетке</span>
+            <p className="mt-2 text-sm text-ink-200">{explanation}</p>
           </div>
-          <motion.p
-            key={phase}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-sm text-ink-200"
-          >
-            {desc[phase]}
-          </motion.p>
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            onClick={() => setPlay((p) => !p)}
-            className="w-full rounded-lg border border-ink-700 py-2 text-sm text-ink-300 hover:text-aqua"
-          >
-            {play ? 'Стоп' : 'Воспроизвести'}
-          </motion.button>
+          <p className="text-xs text-ink-300">n — число хромосом в гаплоидном наборе, c — количество ДНК в таком наборе до репликации. Для телофазы показан итог цитокинеза.</p>
+          <div className="flex flex-wrap gap-2">
+            <button className={button} disabled={!phase} onClick={() => jump(phase-1)}>Назад</button>
+            <button className={button} onClick={() => { if (phase === last) setPhase(0); setPlay(!play) }}>{play ? 'Пауза' : phase === last ? 'Повторить' : 'Запустить'}</button>
+            <button className={button} disabled={phase === last} onClick={() => jump(phase+1)}>Дальше</button>
+          </div>
         </div>
       </div>
     </LabFrame>
