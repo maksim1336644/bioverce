@@ -1,5 +1,5 @@
 // Keep the last complete build available for offline navigation.
-const CACHE = 'bioverce-v3'
+const CACHE = 'bioverce-v4'
 const scope = self.registration.scope
 const shell = new URL('index.html', scope).href
 
