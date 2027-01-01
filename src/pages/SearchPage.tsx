@@ -51,7 +51,7 @@ export function SearchPage() {
 
     const questionsR = QUESTION_BANK.filter((qu) => qu.statement.toLowerCase().includes(q)).slice(0, 20).map((qu) => ({
       type: 'question' as const,
-      id: qu.id,
+      id: qu.id, topicId: qu.topicId,
       title: qu.statement.slice(0, 100),
       sub: qu.codifier,
     }))
@@ -60,7 +60,7 @@ export function SearchPage() {
 
     const personalR = notes.filter((n) => n.text.toLowerCase().includes(q)).map((n) => ({
       type: 'personal' as const,
-      id: n.id,
+      id: n.id, topicId: n.topicId,
       title: n.text.slice(0, 80),
       sub: 'Заметка',
     }))
@@ -130,7 +130,7 @@ export function SearchPage() {
                       icon={NotebookPen}
                       title={r.title}
                       sub={r.sub}
-                      onClick={() => navigate(`/textbook?section=${TOPICS_BY_ID[r.id]?.sectionId ?? 'sec-1'}`)}
+                      onClick={() => navigate(`/textbook?topic=${r.id}`)}
                     />
                   ))}
                 </ResultGroup>
@@ -139,7 +139,7 @@ export function SearchPage() {
               {results.questions.length > 0 && (
                 <ResultGroup icon={Target} title="Вопросы" count={results.questions.length}>
                   {results.questions.map((r) => (
-                    <ResultRow key={r.id} icon={Target} title={r.title} sub={r.sub} onClick={() => navigate('/practice')} />
+                    <ResultRow key={r.id} icon={Target} title={r.title} sub={r.sub} onClick={() => navigate(`/practice?topic=${r.topicId}`)} />
                   ))}
                 </ResultGroup>
               )}
@@ -155,7 +155,7 @@ export function SearchPage() {
               {results.personal.length > 0 && (
                 <ResultGroup icon={NotebookPen} title="Ваши заметки" count={results.personal.length}>
                   {results.personal.map((r) => (
-                    <ResultRow key={r.id} icon={NotebookPen} title={r.title} sub={r.sub} onClick={() => navigate('/progress')} />
+                    <ResultRow key={r.id} icon={NotebookPen} title={r.title} sub={r.sub} onClick={() => navigate(r.topicId ? `/textbook?topic=${r.topicId}` : '/progress')} />
                   ))}
                 </ResultGroup>
               )}

@@ -225,7 +225,7 @@ export function HomePage() {
                   {weakTopics.map((w) => (
                     <button
                       key={w.id}
-                      onClick={() => navigate(`/textbook?section=`)}
+                      onClick={() => navigate(`/textbook?topic=${w.id}`)}
                       className="w-full rounded-lg border border-ink-700/60 px-3 py-2 text-left text-xs text-ink-200 transition hover:border-aqua/70"
                     >
                       <span className="block truncate">{w.title}</span>

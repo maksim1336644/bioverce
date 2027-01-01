@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { CheckCircle2, XCircle, ChevronRight, Lightbulb, Trophy } from 'lucide-react'
 import type { Question } from '../core/types'
 import { checkAnswer } from '../core/questionGen'
@@ -14,7 +13,18 @@ function strAnswer(a: Question['answer']): string {
 }
 import { useStore } from '../core/store'
 
+  type Draft = {
+    selected: number[] | null
+    text: string
+    matchMap: Record<string, string>
+    order: string[]
+    result?: boolean
+  }
+export type PracticeProgress = { idx: number; drafts: Record<number, Draft> }
+
 interface Props {
+  progress: PracticeProgress
+  onChange: (state: PracticeProgress) => void
   questions: Question[]
   onComplete?: (correct: number) => void
 }
@@ -33,16 +43,9 @@ const TYPE_LABEL: Record<string, string> = {
   experiment: 'Анализ эксперимента',
 }
 
-export function QuestionRunner({ questions, onComplete }: Props) {
-  const [idx, setIdx] = useState(0)
-  type Draft = {
-    selected: number[] | null
-    text: string
-    matchMap: Record<string, string>
-    order: string[]
-    result?: boolean
-  }
-  const [drafts, setDrafts] = useState<Record<number, Draft>>({})
+export function QuestionRunner({ questions, onComplete, progress, onChange }: Props) {
+  const { idx, drafts } = progress
+  const setIdx = (idx: number) => onChange({ idx, drafts })
   const draft = drafts[idx] ?? { selected: null, text: '', matchMap: {}, order: [] }
   const { selected, text, matchMap, order, result } = draft
   const checked = result !== undefined
@@ -50,15 +53,16 @@ export function QuestionRunner({ questions, onComplete }: Props) {
   const { recordAnswer, addMistake } = useStore()
   const q = questions[idx]
   const update = (patch: Partial<Draft>) => {
-    setDrafts(previous => ({ ...previous, [idx]: { ...draft, ...patch } }))
+    if (!checked) onChange({ idx, drafts: { ...drafts, [idx]: { ...draft, ...patch } } })
   }
-  const goPrev = () => setIdx(i => Math.max(0, i - 1))
+  const goPrev = () => setIdx(Math.max(0, idx - 1))
   const goNext = () => {
     if (idx + 1 < questions.length) setIdx(idx + 1)
     else onComplete?.(correctCount)
   }
 
   const doCheck = () => {
+    if (checked) return
     if (q.type === 'single' || q.type === 'multiple') {
       if (!selected || selected.length === 0) return
     }

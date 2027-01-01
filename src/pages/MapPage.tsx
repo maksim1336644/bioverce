@@ -244,7 +244,7 @@ function TopicNode({ node }: { node: TreeNode }) {
       <motion.button
         whileHover={{ scale: 1.25 }}
         whileTap={{ scale: 0.92 }}
-        onClick={() => (window.location.hash = `#/textbook?section=`)}
+        onClick={() => (window.location.hash = `#/textbook?topic=${node.topicId}`)}
         className="grid h-full w-full place-items-center rounded-full border-2 transition"
         style={{
           borderColor: masteryColor(m),

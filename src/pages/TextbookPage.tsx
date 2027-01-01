@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLayoutEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Page } from '../components/Layout'
 import { sectionsWithTopics, TOPICS_BY_ID, TOTAL_TOPICS } from '../core/curriculum'
 import { ALL_NOTES, NOTES_BY_ID } from '../data/notes'
@@ -11,7 +11,19 @@ export function TextbookPage() {
   const [params, setParams] = useSearchParams()
   const sections = sectionsWithTopics()
   const initialSection = params.get('section') ?? sections[0]?.section.id
-  const [selectedTopic, setSelectedTopic] = useState<string | null>(null)
+  const selectedTopic = params.get('topic')
+  const [query, setQuery] = useState('')
+  const [savedOnly, setSavedOnly] = useState(false)
+  useLayoutEffect(() => {
+    if (!selectedTopic) return
+    const key = 'bioverse:read:' + selectedTopic
+    try { window.scrollTo(0, Number(localStorage.getItem(key)) || 0) } catch {}
+    const remember = () => {
+      try { localStorage.setItem(key, String(window.scrollY)) } catch {}
+    }
+    window.addEventListener('scroll', remember, { passive: true })
+    return () => window.removeEventListener('scroll', remember)
+  }, [selectedTopic])
   const { bookmarks, toggleBookmark } = useStore()
 
   const notesFor = useMemo(() => {
@@ -25,8 +37,7 @@ export function TextbookPage() {
   const topicById = (id: string) => TOPICS_BY_ID[id]
 
   const openTopic = (topicId: string) => {
-    setSelectedTopic(topicId)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setParams({ topic: topicId })
   }
 
   const activeSection = notesFor.find((n) => n.section.id === initialSection)?.section.id
@@ -39,7 +50,7 @@ export function TextbookPage() {
     return (
       <Page className="max-w-4xl">
         <button
-          onClick={() => setSelectedTopic(null)}
+          onClick={() => { setParams({ section: section!.id }); window.scrollTo(0, 0) }}
           className="mb-6 inline-flex items-center gap-2 rounded-lg border border-ink-700 px-3 py-2 text-sm text-ink-300 hover:text-aqua"
         >
           <ChevronLeft size={16} /> Назад к разделам
@@ -55,6 +66,10 @@ export function TextbookPage() {
             </button>
           </div>
           <h1 className="mt-1 text-2xl font-bold">{note.title}</h1>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link className="rounded-lg bg-aqua px-4 py-2 font-medium text-ink-950" to={`/practice?topic=${selectedTopic}`}>Практика по теме</Link>
+            <a href="#personal" onClick={e => { e.preventDefault(); document.getElementById('personal')?.scrollIntoView() }} className="rounded-lg border border-ink-700 px-4 py-2">Мои заметки</a>
+          </div>
         </header>
 
         {note.objectives.length > 0 && (
@@ -75,7 +90,7 @@ export function TextbookPage() {
           <Block title="Термины и определения">
             <dl className="divide-y divide-ink-700/40">
               {note.definitions.map((d) => (
-                <div key={d.term} className="grid grid-cols-[auto_1fr] gap-3 py-2.5">
+                <div key={d.term} className="grid sm:grid-cols-[1fr_2fr] gap-3 py-2.5">
                   <dt className="font-medium text-aqua">{d.term}</dt>
                   <dd className="text-ink-200">{d.text}</dd>
                 </div>
@@ -127,7 +142,7 @@ export function TextbookPage() {
               {note.tables.map((t) => (
                 <div key={t.title}>
                   <h4 className="mb-2 text-sm font-semibold text-ink-100">{t.title}</h4>
-                  <div className="overflow-hidden rounded-lg border border-ink-700/60">
+                  <div className="overflow-x-auto rounded-lg border border-ink-700/60">
                     <table className="w-full text-sm">
                       <thead className="bg-ink-800 text-left text-ink-200">
                         <tr>{t.headers.map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
@@ -187,15 +202,16 @@ export function TextbookPage() {
           <Block title="Карточки">
             <div className="grid gap-3 sm:grid-cols-2">
               {note.flashcards.map((f, i) => (
-                <div key={i} className="rounded-lg border border-ink-700/60 bg-ink-900/50 p-3">
-                  <p className="text-sm font-medium text-aqua">{f.front}</p>
+                <details key={selectedTopic + i} className="rounded-lg border border-ink-700/60 bg-ink-900/50 p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-aqua">{f.front}</summary>
                   <p className="mt-1 text-sm text-ink-300">{f.back}</p>
-                </div>
+                </details>
               ))}
             </div>
           </Block>
         )}
 
+        <Notebook key={selectedTopic} topic={selectedTopic} />
         <Block title="Источники">
           <ul className="space-y-1 text-sm text-ink-300">
             {note.sources.map((src) => (
@@ -211,6 +227,12 @@ export function TextbookPage() {
     )
   }
 
+  const search = query.trim().toLowerCase()
+  const visible = notesFor.filter(n => search || savedOnly || !activeSection || n.section.id === activeSection)
+    .map(group => ({ ...group, notes: group.notes.filter(note =>
+      (!savedOnly || bookmarks.some(b => b.topicId === note.topicId)) &&
+      [note.title, note.codifier, ...note.definitions.map(d => d.term)].some(t => t.toLowerCase().includes(search))
+    ) })).filter(group => group.notes.length)
   return (
     <Page className="max-w-4xl">
       <div className="flex items-center justify-between">
@@ -221,12 +243,17 @@ export function TextbookPage() {
         Полные конспекты по всем {TOTAL_TOPICS} темам программы ЕГЭ 2027: цели, понятия, термины, механизмы, таблицы, примеры, ошибки и карточки.
       </p>
 
+      <div className="mt-5 flex flex-wrap gap-2">
+        <input type="search" aria-label="Поиск в учебнике" placeholder="Тема, термин или код" className="min-w-0 flex-1 rounded-lg border border-ink-700 bg-ink-900 p-3" value={query} onChange={e => setQuery(e.target.value)} />
+        <button aria-pressed={savedOnly} onClick={() => setSavedOnly(!savedOnly)} className={savedOnly ? 'rounded-lg bg-aqua px-3 text-ink-950' : 'rounded-lg border border-ink-700 px-3'}>Закладки ({bookmarks.length})</button>
+      </div>
+      {!visible.length && <p className="mt-4" role="status">{savedOnly && !bookmarks.length ? 'Сохраняйте темы значком закладки.' : 'Темы не найдены. Измените запрос.'}</p>}
       <div className="mt-8 flex flex-wrap gap-2">
         {notesFor.map(({ section }) => (
           <button
             key={section.id}
-            onClick={() => { setParams({ section: section.id }); setSelectedTopic(null) }}
-            className={`rounded-lg border px-3 py-2 text-sm ${activeSection === section.id ? 'border-aqua/70 bg-ink-700/50 text-aqua' : 'border-ink-700 text-ink-300 hover:text-ink-50'}`}
+            onClick={() => { setParams({ section: section.id }); setQuery(''); setSavedOnly(false) }}
+            className={`rounded-lg border px-3 py-2 text-sm ${!search && !savedOnly && activeSection === section.id ? 'border-aqua/70 bg-ink-700/50 text-aqua' : 'border-ink-700 text-ink-300 hover:text-ink-50'}`}
           >
             {section.title}
           </button>
@@ -234,7 +261,7 @@ export function TextbookPage() {
       </div>
 
       <div className="mt-8 space-y-10">
-        {notesFor.filter((n) => !activeSection || n.section.id === activeSection).map(({ section, notes }) => (
+        {visible.map(({ section, notes }) => (
           <section key={section.id}>
             <h2 className="text-lg font-bold text-aqua">{section.title}</h2>
             <div className="mt-3 grid gap-2.5">
@@ -250,7 +277,7 @@ export function TextbookPage() {
                       <span className="ml-4 block text-xs text-ink-400">{n.codifier}</span>
                     </button>
                     <button
-                      onClick={() => toggleBookmark(n.topicId)}
+                      aria-label={isBookmarked ? "Убрать из закладок" : "В закладки"} onClick={() => toggleBookmark(n.topicId)}
                       className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border ${isBookmarked ? 'border-aqua/70 text-aqua' : 'border-ink-700 text-ink-400 hover:text-aqua'}`}
                     >
                       <Bookmark size={15} />
@@ -277,4 +304,28 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
       {children}
     </section>
   )
+}
+
+function Notebook({ topic }: { topic: string }) {
+  const { notes, addNote, removeNote } = useStore()
+  const [draft, setDraft] = useState('')
+  return <div id="personal" className="scroll-mt-20">
+    <Block title="Мои заметки">
+      <form onSubmit={event => {
+        event.preventDefault()
+        if (!draft.trim()) return
+        addNote(draft.trim(), topic)
+        setDraft('')
+      }}>
+        <textarea className="w-full rounded-lg border border-ink-700 bg-ink-900 p-3" value={draft}
+          onChange={event => setDraft(event.target.value)} rows={3} aria-label="Новая заметка" placeholder="Что важно запомнить?" />
+        <button className="mt-2 rounded-lg bg-aqua px-4 py-2 text-ink-950 disabled:opacity-40" disabled={!draft.trim()}>Сохранить заметку</button>
+      </form>
+      {notes.filter(note => note.topicId === topic).map(note =>
+        <div key={note.id} className="mt-4 border-t border-ink-700 pt-3">
+          <p className="whitespace-pre-wrap break-words">{note.text}</p>
+          <button className="mt-2 text-sm text-ink-300" onClick={() => { if (confirm('Удалить заметку?')) removeNote(note.id) }}>Удалить</button>
+        </div>)}
+    </Block>
+  </div>
 }
