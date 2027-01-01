@@ -1,3 +1,4 @@
+import {registry} from '../lab/registry'
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Page } from '../components/Layout'
@@ -67,6 +68,12 @@ export function TextbookPage() {
           </div>
           <h1 className="mt-1 text-2xl font-bold">{note.title}</h1>
           <div className="mt-4 flex flex-wrap gap-3">
+            {Object.values(registry).filter(r=>r.topic===selectedTopic||r.id===topic.lab||
+              (r.id==='organelle'&&[13,15,16,17].includes(Number(selectedTopic.slice(-2))))||
+              (r.id==='division'&&selectedTopic==='topic-23')).map(r=>{
+              const index:Record<string,number>={'topic-13':5,'topic-14':0,'topic-15':1,'topic-16':2,'topic-17':6}
+              return <Link className="rounded-lg border border-aqua/50 px-3 py-2 text-aqua" key={r.id} data-experiment={r.id} to={`/labs?lab=${r.id}${r.id==='organelle'?'&object='+(index[selectedTopic]??0):''}`}>{r.goal} ↗</Link>
+            })}
             <Link className="rounded-lg bg-aqua px-4 py-2 font-medium text-ink-950" to={`/practice?topic=${selectedTopic}`}>Практика по теме</Link>
             <a href="#personal" onClick={e => { e.preventDefault(); document.getElementById('personal')?.scrollIntoView() }} className="rounded-lg border border-ink-700 px-4 py-2">Мои заметки</a>
           </div>

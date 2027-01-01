@@ -1,3 +1,6 @@
+import {lazy,Suspense} from 'react'
+import Guard from '../lab/Guard'
+const Cells=lazy(()=>import('../lab/Cells'))
 import { Link, useSearchParams } from 'react-router-dom'
 import {registry} from '../lab/registry'
 import '../lab/lab.css'
@@ -6,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Page, Card } from '../components/Layout'
 import { useStore } from '../core/store'
 import { FlaskConical, Microscope, Dna, Leaf, HeartPulse, Globe2, Layers, Sparkles, Atom, Activity, FlaskRound, Brain, Droplets, Waves, TreePine, PawPrint } from 'lucide-react'
-import { Cell3D } from '../components/Cell3D'
+
 import {
   OrganelleLab,
   MolecularLab,
@@ -163,16 +166,16 @@ export function LabsPage() {
             <p className="my-3 text-ink-300">{registry[lab].goal}</p>
             <div className="lab-head"><Link to={`/textbook?topic=${registry[lab].topic}`}>Открыть конспект ↗</Link>
             <a href={registry[lab].ref} target="_blank" rel="noreferrer">Учебный источник ↗</a></div>
-            <div className="mt-6">
+            <div className="lab-space mt-6" data-scene={lab}>
+             <Guard key={lab} hint={explanations[registry[lab].i]}>
+             <Suspense fallback={<p role="status">Открываем опыт…</p>}>
+              {['cell3d','molecular','organelle','division'].includes(lab)&&<Cells key={lab} id={lab} initial={Number(params.get('object'))||0}/>}
               {lab === 'microscope' && <MicroscopeLab />}
-              {lab === 'cell3d' && <Cell3D />}
               {lab === 'division' && <DivisionLab />}
               {lab === 'genetics' && <GeneticsLab />}
               {lab === 'botany' && <BotanyLab />}
               {lab === 'cardiac' && <CardiacLab />}
               {lab === 'ecology' && <EcologyLab />}
-              {lab === 'organelle' && <OrganelleLab />}
-              {lab === 'molecular' && <MolecularLab />}
               {lab === 'photosynthesis' && <PhotosynthesisLab />}
               {lab === 'evolution' && <EvolutionLab />}
               {lab === 'anatomy' && <AnatomyLab />}
@@ -184,6 +187,7 @@ export function LabsPage() {
               {lab === 'plantcycles' && <PlantCyclesLab />}
               {lab === 'energy' && <EnergyLab />}
               {lab === 'protein' && <ProteinSynthesisLab />}
+             </Suspense></Guard>
             </div>
             <CheckLab id={lab} done={()=>{const next=Array.from(new Set([...passed,lab]));pass(next);try{localStorage.setItem('bioverse:passed',JSON.stringify(next))}catch{}}}/>
           </motion.div>

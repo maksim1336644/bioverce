@@ -8,7 +8,9 @@ import { ALL_NOTES } from '../data/notes'
 import { QUESTION_BANK, TOTAL_QUESTIONS } from '../data/questions/bank'
 import { useStore } from '../core/store'
 import { generateStudyPlan, upcomingExamWindow } from '../core/planner'
-import { DnaHelix } from '../components/DnaHelix'
+import {lazy, Suspense, useState as useDnaState} from 'react'
+import Guard from '../lab/Guard'
+const DNA=lazy(()=>import('../lab/Cells'))
 
 const MODULES = [
   { to: '/textbook', icon: BookOpen, title: 'Интерактивный учебник', desc: 'Конспекты по всем темам ЕГЭ 2027 с терминами, механизмами, таблицами и примерами' },
@@ -20,6 +22,7 @@ const MODULES = [
 ]
 
 export function HomePage() {
+  const [dna,showDNA]=useDnaState(false)
   const { profile, progress, mistakes, attempts, activity, labVisits } = useStore()
   const navigate = useNavigate()
   const sections = sectionsWithTopics()
@@ -81,14 +84,17 @@ export function HomePage() {
             transition={{ delay: 0.15, duration: 0.5 }}
             className="relative overflow-hidden rounded-2xl border border-ink-700/60 bg-gradient-to-b from-ink-800/80 to-ink-950"
           >
-            <div className="h-[420px] w-full">
-              <DnaHelix />
-            </div>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
-              <div className="rounded-full border border-aqua/30 bg-ink-950/70 px-4 py-1.5 text-xs text-ink-200 backdrop-blur">
-                3D-модель двойной спирали ДНК — взаимодействие: вращение мышью
-              </div>
-            </div>
+            <svg viewBox="0 0 800 174" className="w-full" aria-label="Схема ДНК, две цепи соединены парами оснований">
+              {Array.from({length:55},(_,i)=>{
+                const x=22+i*14, h=Math.sin(i*Math.PI/14)*56
+                return <g key={i}><path d={`M${x} ${87-h}V${87+h}`} stroke={i%2?'#58d3ec':'#eca267'} strokeWidth="3" opacity=".65"/>
+                  {[-1,1].map(sign=><circle key={sign} cx={x} cy={87+sign*h} r={5+sign*1.8*Math.cos(i*Math.PI/14)} fill={sign===1?'#21dbbe':'#469beb'}/>)}</g>
+              })}
+            </svg>
+            <details className="p-4" onToggle={e=>showDNA(e.currentTarget.open)}>
+              <summary className="cursor-pointer text-aqua">Исследовать ДНК · интерактивная модель</summary>
+              {dna&&<Guard hint="Две антипараллельные цепи соединены парами А–Т и Г–Ц."><Suspense fallback="Открываем модель…"><DNA id="molecular"/></Suspense></Guard>}
+            </details>
           </motion.section>
 
           <section className="mt-2">

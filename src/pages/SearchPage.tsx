@@ -56,7 +56,7 @@ export function SearchPage() {
       sub: qu.codifier,
     }))
 
-    const labsR = LABS.filter((l) => l.title.toLowerCase().includes(q)).map((l) => ({ type: 'lab' as const, id: l.id, title: l.title, sub: 'Лаборатория', to: l.to }))
+    const labsR = LABS.filter((l) => l.title.toLowerCase().includes(q)).map((l) => ({ type: 'lab' as const, id: l.id, title: l.title, sub: 'Лаборатория', to: '/labs?lab='+l.id }))
 
     const personalR = notes.filter((n) => n.text.toLowerCase().includes(q)).map((n) => ({
       type: 'personal' as const,
