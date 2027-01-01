@@ -1,0 +1,59 @@
+/* BIOVERSE 2027 — service worker (offline app shell caching) */
+const CACHE = 'bioverce-v2'
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+]
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()),
+  )
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))),
+    ).then(() => self.clients.claim()),
+  )
+})
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  if (request.method !== 'GET') return
+
+  // Network-first for navigations, cache fallback for static assets
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          // Кэшируем только успешные ответы — ошибки (4xx/5xx) не должны залипать в кэше
+          if (res.ok) {
+            const copy = res.clone()
+            caches.open(CACHE).then((c) => c.put(request, copy))
+          }
+          return res
+        })
+        .catch(() => caches.match('./index.html')),
+    )
+    return
+  }
+
+  if (request.url.includes('/assets/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => cached || fetch(request).then((res) => {
+        if (res.ok) {
+          const copy = res.clone()
+          caches.open(CACHE).then((c) => c.put(request, copy))
+        }
+        return res
+      })),
+    )
+    return
+  }
+
+  event.respondWith(caches.match(request).then((cached) => cached || fetch(request)))
+})

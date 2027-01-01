@@ -1,0 +1,21 @@
+{
+  "name": "BIOVERSE 2027 — подготовка к ЕГЭ по биологии",
+  "short_name": "BIOVERSE 2027",
+  "description": "Интерактивная платформа подготовки к ЕГЭ 2027 по биологии: конспекты, практика, виртуальные лаборатории, 3D-модели, тренировочные экзамены.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050B14",
+  "theme_color": "#050B14",
+  "orientation": "portrait-primary",
+  "lang": "ru",
+  "categories": ["education", "reference", "productivity"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
