@@ -953,7 +953,7 @@ function ZoologyVisual({ id }: { id: number }) {
 /* ====================== ЦИКЛЫ РАСТЕНИЙ (реф. №14) ====================== */
 
 export function PlantCyclesLab() {
-  const plants = ['Водоросли', 'Мхи', 'Папоротники', 'Гнездосеменные', 'Покрытосеменные']
+  const plants = ['Водоросли', 'Мхи', 'Папоротники', 'Голосеменные', 'Покрытосеменные']
   const [active, setActive] = useState(4)
   return (
     <LabFrame title="Жизненные циклы растений">
@@ -1013,14 +1013,14 @@ export function EnergyLab() {
   const [stage, setStage] = useState<'glycolysis' | 'krebs' | 'etc'>('glycolysis')
   const stages = {
     glycolysis: { title: 'Гликолиз', place: 'Цитоплазма', substrates: 'Глюкоза', products: '2 пирувата, 2 АТФ, 2 НАДН', yield: '2 АТФ' },
-    krebs: { title: 'Крёссов цикл', place: 'Матрикс митохондрий', substrates: 'Ацетил-КоА', products: 'CO₂, НАДН, ФАДН₂, 1 АТФ', yield: '2 АТФ (по глюкозе)' },
+    krebs: { title: 'Цикл Кребса', place: 'Матрикс митохондрий', substrates: 'Ацетил-КоА', products: 'CO₂, НАДН, ФАДН₂, 1 АТФ', yield: '2 АТФ (по глюкозе)' },
     etc: { title: 'Электрон-транспортная цепь', place: 'Внутренняя мембрана митохондрий', substrates: 'НАДН, ФАДН₂, O₂', products: 'H₂O, ~28 АТФ', yield: '~28 АТФ' },
   }
   return (
     <LabFrame title="Энергетический обмен">
       <div className="grid gap-6 md:grid-cols-[240px_1fr]">
         <div className="space-y-2">
-          {([['glycolysis', 'Гликолиз'], ['krebs', 'Крёссов цикл'], ['etc', 'Цепь переноса электронов']] as const).map(([id, name]) => (
+          {([['glycolysis', 'Гликолиз'], ['krebs', 'Цикл Кребса'], ['etc', 'Цепь переноса электронов']] as const).map(([id, name]) => (
             <motion.button
               key={id}
               whileTap={{ scale: 0.96 }}

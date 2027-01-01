@@ -1,3 +1,6 @@
+const Nature=lazy(()=>import('../lab/Nature'))
+const Scope=lazy(()=>import('../lab/Scope'))
+const Processes=lazy(()=>import('../lab/Processes'))
 const Anatomy=lazy(()=>import('../lab/Anatomy'))
 import {lazy,Suspense} from 'react'
 import Guard from '../lab/Guard'
@@ -10,22 +13,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Page, Card } from '../components/Layout'
 import { useStore } from '../core/store'
 import { FlaskConical, Microscope, Dna, Leaf, HeartPulse, Globe2, Layers, Sparkles, Atom, Activity, FlaskRound, Brain, Droplets, Waves, TreePine, PawPrint } from 'lucide-react'
-
-import {
-  OrganelleLab,
-  MolecularLab,
-  PhotosynthesisLab,
-  EvolutionLab,
-  AnatomyLab,
-  RespiratoryLab,
-  DigestiveLab,
-  NervousLab,
-  NephronLab,
-  ZoologyLab,
-  PlantCyclesLab,
-  EnergyLab,
-  ProteinSynthesisLab,
-} from '../components/LabModules'
 
 type LabId = 'hall' | 'microscope' | 'cell3d' | 'division' | 'genetics' | 'botany' | 'cardiac' | 'ecology'
   | 'organelle' | 'molecular' | 'photosynthesis' | 'evolution' | 'anatomy'
@@ -89,7 +76,7 @@ export function LabsPage() {
           <h1 className="flex items-center gap-3 text-2xl font-bold">
             <motion.span
               animate={{ rotate: [0, 14, -8, 0], boxShadow: ['0 0 0 rgba(20,227,192,0)', '0 0 24px rgba(20,227,192,0.5)', '0 0 0 rgba(20,227,192,0)'] }}
-              transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut' }}
+              transition={{ duration: 3.5, repeat: 0, ease: 'easeInOut' }}
               className="inline-block text-aqua"
             >
               <FlaskConical size={26} />
@@ -130,7 +117,7 @@ export function LabsPage() {
                 <motion.span
                   className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink-700/70 text-aqua"
                   animate={{ y: [0, -4, 0] }}
-                  transition={{ duration: 2.8, repeat: Infinity, delay: i * 0.3, ease: 'easeInOut' }}
+                  transition={{ duration: 2.8, repeat: 0, delay: i * 0.3, ease: 'easeInOut' }}
                 >
                   <l.icon size={20} />
                 </motion.span>
@@ -141,7 +128,7 @@ export function LabsPage() {
                 <motion.span
                   className="absolute right-5 top-5 text-ink-500 transition group-hover:text-aqua"
                   animate={{ x: [0, 6, 0] }}
-                  transition={{ duration: 1.6, repeat: Infinity, delay: i * 0.2 }}
+                  transition={{ duration: 1.6, repeat: 0, delay: i * 0.2 }}
                 >
                   →
                 </motion.span>
@@ -151,8 +138,8 @@ export function LabsPage() {
         ) : (
           <motion.div
             key={lab}
-            initial={{ opacity: 0, x: 24, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
+            initial={false}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0, x: -24, filter: 'blur(4px)' }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6"
@@ -172,17 +159,10 @@ export function LabsPage() {
              <Suspense fallback={<p role="status">Открываем опыт…</p>}>
               {['cell3d','molecular','organelle','division'].includes(lab)&&<Cells key={lab} id={lab} initial={Number(params.get('object'))||0}/>}
               {['anatomy','nervous','nephron','respiratory','digestive','cardiac'].includes(lab)&&<Anatomy key={lab} id={lab}/>}
-              {lab === 'microscope' && <MicroscopeLab />}
+              {lab === 'microscope' && <><Scope/><details className="mt-4"><summary className="cursor-pointer p-3 text-aqua">Учебные реконструкции · лист элодеи и эпителий щеки</summary><MicroscopeLab/></details></>}
               {lab === 'division' && <DivisionLab />}
-              {lab === 'genetics' && <GeneticsLab />}
-              {lab === 'botany' && <BotanyLab />}
-              {lab === 'ecology' && <EcologyLab />}
-              {lab === 'photosynthesis' && <PhotosynthesisLab />}
-              {lab === 'evolution' && <EvolutionLab />}
-              {lab === 'zoology' && <ZoologyLab />}
-              {lab === 'plantcycles' && <PlantCyclesLab />}
-              {lab === 'energy' && <EnergyLab />}
-              {lab === 'protein' && <ProteinSynthesisLab />}
+              {['energy','photosynthesis','protein'].includes(lab)&&<Processes id={lab} key={lab}/>}
+              {['genetics','botany','ecology','evolution','zoology','plantcycles'].includes(lab)&&<Nature id={lab} key={lab}/>}
              </Suspense></Guard>
             </div>
             <CheckLab id={lab} done={()=>{const next=Array.from(new Set([...passed,lab]));pass(next);try{localStorage.setItem('bioverse:passed',JSON.stringify(next))}catch{}}}/>
@@ -453,220 +433,6 @@ function DivisionLab() {
           </div>
         </div>
       </div>
-    </LabFrame>
-  )
-}
-
-function GeneticsLab() {
-  const [alleleA, setAlleleA] = useState('A')
-  const [alleleB, setAlleleB] = useState('a')
-  const parentA = `${alleleA}${alleleB}`
-  const gametes = [alleleA, alleleB]
-  const parentB = 'Aa'
-
-  const offspring = gametes.flatMap((g1) => [alleleA, alleleB].map((g2) => g1 + g2))
-  const ratio = offspring.reduce((acc, g) => {
-    acc[g] = (acc[g] || 0) + 1
-    return acc
-  }, {} as Record<string, number>)
-
-  return (
-    <LabFrame title="Моногибридное скрещивание">
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="space-y-4">
-          <div className="rounded-lg border border-ink-700/60 p-4">
-            <p className="text-sm font-medium text-ink-200">Генетический состав родителя 1 (гетерозигота):</p>
-            <div className="mt-2 flex gap-3">
-              <div className="flex flex-col items-center gap-2">
-                <span className="text-xs text-ink-400">Доминантный аллель</span>
-                <motion.button
-                  whileTap={{ scale: 0.9, rotate: 6 }}
-                  whileHover={{ rotate: -4 }}
-                  onClick={() => setAlleleA(alleleA === 'A' ? 'a' : 'A')}
-                  className="rounded-lg bg-ink-700/70 px-4 py-3 font-mono text-lg text-aqua"
-                >
-                  {alleleA}
-                </motion.button>
-              </div>
-              <div className="flex flex-col items-center gap-2">
-                <span className="text-xs text-ink-400">Рецессивный аллель</span>
-                <motion.button
-                  whileTap={{ scale: 0.9, rotate: 6 }}
-                  whileHover={{ rotate: 4 }}
-                  onClick={() => setAlleleB(alleleB === 'a' ? 'A' : 'a')}
-                  className="rounded-lg bg-ink-700/70 px-4 py-3 font-mono text-lg text-aqua"
-                >
-                  {alleleB}
-                </motion.button>
-              </div>
-            </div>
-            <p className="mt-2 text-xs text-ink-400">Генотип родителя 1: {parentA} · Гаметы родителя 1: {gametes.join(', ')}</p>
-          </div>
-          <div className="rounded-lg border border-ink-700/60 p-4">
-            <p className="text-sm font-medium text-ink-200">Родитель 2 (гетерозигота): Aa</p>
-            <p className="mt-1 text-xs text-ink-400">Гаметы родителя 2: A, a</p>
-          </div>
-        </div>
-        <div className="space-y-4">
-          <div className="rounded-lg border border-ink-700/60 p-4">
-            <p className="text-sm font-medium text-ink-200">Клетка Пеннета</p>
-            <table className="mt-3 w-full text-center text-sm">
-              <thead className="bg-ink-800 text-ink-200">
-                <tr>
-                  <th className="px-3 py-2">A</th>
-                  <th className="px-3 py-2">a</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <motion.td
-                    key={alleleA}
-                    initial={{ scale: 0.5, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    className="border-t border-ink-700/40 px-3 py-2 font-mono text-aqua"
-                  >
-                    {alleleA}
-                  </motion.td>
-                  <motion.td
-                    key={alleleB}
-                    initial={{ scale: 0.5, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: 0.1 }}
-                    className="border-t border-ink-700/40 px-3 py-2 font-mono text-aqua"
-                  >
-                    {alleleB}
-                  </motion.td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="rounded-lg border border-ink-700/60 p-4">
-            <p className="text-sm font-medium text-ink-200">Потомство (генотипы)</p>
-            <div className="mt-2 space-y-1.5">
-              {Object.entries(ratio).map(([g, n], i) => (
-                <motion.div
-                  key={g}
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  className="flex items-center justify-between rounded bg-ink-900/50 px-3 py-1.5"
-                >
-                  <span className="font-mono text-aqua">{g}</span>
-                  <span className="text-xs text-ink-300">{n} из 4</span>
-                </motion.div>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-ink-400">
-              Соотношение генотипов: {Object.entries(ratio).map(([g, n]) => `${g}:${n}`).join(' ')};
-              по признаку — доминантный : рецессивный = {offspring.filter((g) => g !== 'aa').length} : {offspring.filter((g) => g === 'aa').length}
-            </p>
-          </div>
-        </div>
-      </div>
-    </LabFrame>
-  )
-}
-
-function BotanyLab() {
-  const steps = ['Споры', 'Протоколапсты', 'Гаметофиты', 'Оплодотворение', 'Споровозиная стадия', 'Замыкание цикла']
-  const [step, setStep] = useState(0)
-  const desc = [
-    'Споры распространяются и прорастают.',
-    'Прорастающая спора даёт протоколапст — длинную цевочку с хлорофиллом.',
-    'На протоколапсте формируются гаметофиты — мужские и женские гаметы.',
-    'Гаметы сливаются — происходит оплодотворение.',
-    'После оплодотворения вырастает споровозиная стадия (из чего образуются новые споры).',
-    'Жизненный цикл замыкается — обновляются споры.',
-  ]
-  return (
-    <LabFrame title="Жизненный цикл растения (алтернация поколений)">
-      <div className="flex flex-wrap gap-2">
-        {steps.map((s, i) => (
-          <motion.button
-            key={s}
-            whileTap={{ scale: 0.92 }}
-            onClick={() => setStep(i)}
-            className={`rounded-lg px-3 py-2 text-sm transition ${i === step ? 'bg-aqua text-ink-950 font-bold' : 'bg-ink-700/60 text-ink-300'}`}
-          >
-            {s}
-          </motion.button>
-        ))}
-      </div>
-      <div className="mt-6 rounded-xl border border-ink-700/60 bg-ink-900/40 p-5">
-        <svg viewBox="0 0 400 160" className="h-40 w-full">
-          <defs>
-            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6 Z" fill="#35BFFF" />
-            </marker>
-            <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#35BFFF" />
-              <stop offset="1" stopColor="#14E3C0" />
-            </linearGradient>
-          </defs>
-          <motion.circle cx="60" cy="80" r="20" fill="#FFB45A" opacity="0.8" animate={{ r: [20, 24, 20], opacity: [0.8, 1, 0.8] }} transition={{ duration: 2, repeat: Infinity }} />
-          <motion.line x1="80" y1="80" x2="140" y2="80" stroke="#35BFFF" strokeWidth="2" markerEnd="url(#arrow)" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity }} />
-          <motion.circle cx="140" cy="80" r="18" fill="#14E3C0" opacity="0.8" animate={{ r: [18, 22, 18] }} transition={{ duration: 2.2, repeat: Infinity, delay: 0.3 }} />
-          <motion.line x1="158" y1="80" x2="210" y2="80" stroke="#35BFFF" strokeWidth="2" markerEnd="url(#arrow)" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0.3 }} />
-          <rect x="210" y="65" width="30" height="30" rx="6" fill="#35BFFF" opacity="0.7" />
-          <motion.line x1="240" y1="80" x2="300" y2="80" stroke="#35BFFF" strokeWidth="2" markerEnd="url(#arrow)" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0.6 }} />
-          <motion.circle cx="300" cy="80" r="22" fill="#FF647C" opacity="0.7" animate={{ r: [22, 26, 22] }} transition={{ duration: 2.4, repeat: Infinity, delay: 0.6 }} />
-          <motion.line x1="322" y1="80" x2="380" y2="80" stroke="url(#glow)" strokeWidth="2" markerEnd="url(#arrow)" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.5, repeat: Infinity, delay: 0.9 }} />
-          <motion.circle cx="380" cy="80" r="16" fill="#FFB45A" opacity="0.8" animate={{ r: [16, 19, 16] }} transition={{ duration: 2, repeat: Infinity, delay: 0.9 }} />
-        </svg>
-        <motion.p
-          key={step}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mt-3 text-sm text-ink-200"
-        >
-          {desc[step]}
-        </motion.p>
-      </div>
-    </LabFrame>
-  )
-}
-
-function EcologyLab() {
-  const [chain, setChain] = useState<string[]>(['Трава', 'Заяц', 'Лисица'])
-  const organisms = ['Трава', 'Заяц', 'Лисица', 'Овод', 'Волк', 'Деструцент']
-  return (
-    <LabFrame title="Трофическая цепь">
-      <p className="text-sm text-ink-300">Добавьте организм в цепь. Добавление зайца после травы и лисицы после зайца сохраняет порядок питания.</p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {organisms.map((o) => (
-          <motion.button
-            key={o}
-            whileTap={{ scale: 0.92 }}
-            whileHover={{ y: -3 }}
-            onClick={() => setChain((c) => [...c, o])}
-            className="rounded-lg border border-ink-700/60 px-3 py-2 text-sm text-ink-200 hover:border-aqua/70 hover:text-aqua"
-          >
-            + {o}
-          </motion.button>
-        ))}
-      </div>
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        {chain.length === 0 && <p className="text-sm text-ink-400">Цепь пуста</p>}
-        {chain.map((org, i) => (
-          <div key={i} className="flex items-center gap-2">
-            <motion.span
-              key={org}
-              initial={{ scale: 0.5, opacity: 0, y: -10 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              className={`rounded-lg px-3 py-2 text-sm font-medium ${i === 0 ? 'bg-aqua/20 text-aqua' : i === chain.length - 1 ? 'bg-err/20 text-err' : 'bg-sky-400/20 text-sky-300'}`}
-            >
-              {org}
-            </motion.span>
-            {i < chain.length - 1 && <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity }} className="text-ink-400">→</motion.span>}
-          </div>
-        ))}
-      </div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        <InfoCell title="Продуцент" text="Первое звено — растение, синтезирующее органику" color="bg-aqua/20 text-aqua" delay={0} />
-        <InfoCell title="Консументы" text="Травоядные и хищники, передающие энергию вверх" color="bg-sky-400/20 text-sky-300" delay={0.1} />
-        <InfoCell title="Деструцент" text="Разлагает мёртвую органику, замыкает круговорот" color="bg-err/20 text-err" delay={0.2} />
-      </div>
-      <p className="mt-4 text-xs text-ink-400">На каждом переходе по цепочке около 10% энергии переходит на следующий уровень.</p>
     </LabFrame>
   )
 }

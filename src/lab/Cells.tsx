@@ -99,14 +99,14 @@ function Matrix(){
     <Fiber pts={points} r={.032} c="#ffcc80" loop/>
   </group>
 }
-function mtParts(){
+export function mtParts(){
   return [
     part('outer','Наружная мембрана','Через порины проходят небольшие молекулы. Между двумя мембранами накапливаются протоны.',<group>{shell(2.21,1,.9,'#bc4936')}{rim(2.21,1,.05,'#ff9d74')}</group>),
     part('fold','Внутренняя мембрана и кристы','Складки увеличивают рабочую поверхность дыхательной цепи. Перенос электронов создаёт градиент протонов.',<Matrix/>),
     part('matrix','Матрикс','Здесь ферменты окисляют пируват и проводят реакции цикла Кребса. Матрикс содержит собственные ДНК и рибосомы.',<group>{shell(2,.79,.64,'#de804c',.45)}<group position={[1.12,-.17,-.23]}>{rim(.19,.11,.018,aqua)}</group>{seq(16,i=>ball([1.53*cos(i*2.4),.4*sin(i*3.4),-.3],.029,lilac,1,i))}</group>),
   ]
 }
-function cpParts(){
+export function cpParts(){
   return [
     part('outer','Двойная оболочка','Две мембраны разграничивают строму и цитоплазму. Внутренняя мембрана регулирует поступление веществ.',<group>{shell(2.32,1.18,1,'#27804b')}{rim(2.32,1.18,.046,lime)}{rim(2.19,1.07,.034,aqua)}</group>),
     part('grana','Граны и тилакоиды','Каждая грана состоит из стопки уплощённых тилакоидов. Их мембраны содержат фотосистемы и АТФ-синтазу.',<group rotation={[.25,0,0]}>{seq(5,i=><group key={i} position={[(i-2)*.76,0,.12*sin(i*3)]}>{seq(i===0||i===4?5:8,j=><mesh key={j} position={[0,(j-(i===0||i===4?2:3.5))*.143,0]}><cylinderGeometry args={[.327,.336,.115,36]}/><meshStandardMaterial color={j%2?'#64c549':'#96e868'}/></mesh>)}</group>)}</group>),
@@ -298,7 +298,7 @@ function model(id:string,k:number):Parts{
   }
 }
 // Orthographic drawing uses the same transforms, paths and dimensions as the 3D scene.
-function Diagram({parts,active}:{parts:Parts,active:string}){
+export function Diagram({parts,active}:{parts:Parts,active:string}){
   const scene=useMemo(()=>{
     const drawing:{depth:number,shape:ReactNode}[]=[]
     const box=new T.Box2()

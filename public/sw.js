@@ -1,5 +1,5 @@
 // Keep the last complete build available for offline navigation.
-const CACHE = 'bioverce-v4'
+const CACHE = 'bioverce-labs-v5'
 const scope = self.registration.scope
 const shell = new URL('index.html', scope).href
 
@@ -8,10 +8,11 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE)
     const page = await fetch(shell, { cache: 'reload' })
     if (!page.ok) throw new Error('Missing app shell')
-    const html = await page.clone().text()
-    const assets = Array.from(html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g),
-      match => new URL(match[1], scope).href)
-    await cache.addAll([...new Set([...assets, './icon.svg', './manifest.webmanifest'])])
+
+
+    const files = await (await fetch('./offline.json', {cache:'reload'})).json()
+    await cache.addAll(files.map(file => new URL(file,scope).href))
+    await cache.addAll(['./icon.svg', './manifest.webmanifest'])
     await cache.put(shell, page)
     await self.skipWaiting()
   })())
@@ -30,10 +31,14 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || !req.url.startsWith(scope)) return
   if (req.mode === 'navigate') {
     event.respondWith(fetch(req).catch(async () => (await caches.open(CACHE)).match(shell)))
-  } else if (req.url.startsWith(scope + 'assets/') || [scope+'icon.svg', scope+'manifest.webmanifest'].includes(req.url)) {
+  } else if (req.url.startsWith(scope + 'assets/') || req.url.startsWith(scope + 'slides/') || [scope+'icon.svg', scope+'manifest.webmanifest'].includes(req.url)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE)
-      return await cache.match(req) || fetch(req)
+      const saved = await cache.match(req)
+      if (saved) return saved
+      const response = await fetch(req)
+      if (response.ok) await cache.put(req, response.clone()).catch(() => {})
+      return response
     })())
   }
 })

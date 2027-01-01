@@ -213,48 +213,100 @@ function heartParts(phase:number, cut:boolean) {
   const eject = phase===3
   const atrium = phase===1 ? 0.8 : 1
   const ventricle = eject ? .76 : phase===4 ? .84 : 1
-  function chamber(x:number,y:number,r:number,h:number,color:string,wall:number,scale:number){
-    return <group position={[x,y,0]} rotation={[0,0,y<0?.3:0]} scale={[scale,scale,scale]}>
-      <mesh scale={[r,h,r]} rotation={[0,Math.PI,0]}>
-        <sphereGeometry args={[1,42,28,0,cut ? Math.PI : Math.PI*2]}/>
-        <meshStandardMaterial color="#b74459" side={THREE.DoubleSide} roughness={.55}/>
-      </mesh>
-      {cut && <><mesh scale={[r,h,1]}><circleGeometry args={[1,48]}/><meshStandardMaterial color="#bd4a5b"/></mesh>
-        {bead([0,0,0],[r-wall,h-wall,.09],color)}</>}
+  // Each ring lies in the anatomical section plane. The outer contour and
+  // the four windows also define the holes in the exposed myocardium.
+  type XY = [number,number]
+  function outline(points:XY[]){
+    return new THREE.CatmullRomCurve3(points.map(([x,y])=>new THREE.Vector3(x,y,0)),true)
+      .getSpacedPoints(72).slice(0,-1).map(p=>new THREE.Vector2(p.x,p.y))
+  }
+  function shell(rings:THREE.Vector3[][],color:string){
+    const count=rings[0].length
+    const indices:number[]=[]
+    for(let j=1;j<rings.length;j++) for(let i=0;i<count;i++){
+      const a=(j-1)*count+i,b=(j-1)*count+(i+1)%count
+      indices.push(a,b,b+count,a,b+count,a+count)
+    }
+    const geometry=new THREE.BufferGeometry().setFromPoints(rings.flat())
+    geometry.setIndex(indices)
+    geometry.computeVertexNormals()
+    return <mesh geometry={geometry}><meshStandardMaterial color={color} side={THREE.DoubleSide} roughness={.47}/></mesh>
+  }
+  function bowl(ring:THREE.Vector2[],depth:number,z:number,color:string){
+    const center=ring.reduce((a,v)=>a.add(v),new THREE.Vector2()).multiplyScalar(1/ring.length)
+    const rings=Array.from({length:17},(_,i)=>{
+      const angle=i*Math.PI/32
+      return ring.map(v=>new THREE.Vector3(
+        center.x+(v.x-center.x)*Math.cos(angle),
+        center.y+(v.y-center.y)*Math.cos(angle),
+        z+depth*Math.sin(angle)))
+    })
+    return shell(rings,color)
+  }
+  const body=outline([[-1.27,.41],[-1.18,.85],[-.74,1.08],[-.14,.96],[.55,1.07],[1.06,.91],
+    [1.22,.35],[1.29,-.22],[1.25,-.94],[1.05,-1.64],[.78,-1.88],[.26,-1.67],
+    [-.47,-1.24],[-1.02,-.71],[-1.21,-.13]])
+  const section=new THREE.Shape(body)
+  function chamber(profile:XY[],color:string,wall:number,scale:number){
+    const contour=outline(profile)
+    section.holes.push(new THREE.Path(contour))
+    const center=contour.reduce((a,v)=>a.add(v),new THREE.Vector2()).multiplyScalar(1/contour.length)
+    const inset=contour.map(v=>{
+      const direction=v.clone().sub(center)
+      const thickness=wall*(1+(1-scale)*1.8)
+      return v.clone().addScaledVector(direction.normalize(),-thickness)
+    })
+    const rim=[0,.35,.8,1].map((t,k)=>contour.map((point,i)=>{
+      const q=point.clone().lerp(inset[i],t)
+      return new THREE.Vector3(q.x,q.y,[0,.022,.027,.006][k])
+    }))
+    return <group>
+      {shell(rim,'#ea8680')}
+      {bowl(inset,-.41*scale,.006,color)}
     </group>
   }
-  function valve(x:number,y:number,open:boolean,leaflets:number){
-    return <group position={[x,y,.16]}>
+  const ra=chamber([[-1.12,.47],[-.92,.87],[-.54,.91],[-.32,.67],[-.36,.26],[-.53,.08],[-.88,.1]],'#3a83b8',.047,atrium)
+  const la=chamber([[.29,.56],[.39,.86],[.77,.91],[1.04,.67],[.97,.25],[.84,.09],[.52,.09]],'#ca465f',.052,atrium)
+  const rv=chamber([[-1.02,-.17],[-.83,-.05],[-.18,-.05],[-.09,-.27],[.05,-.83],[.32,-1.37],[-.19,-1.2],[-.79,-.68]],'#386ca0',.09,ventricle)
+  const lv=chamber([[.09,-.24],[.19,-.05],[.96,-.05],[1.13,-.27],[1.1,-.94],[.83,-1.65],[.49,-1.33],[.2,-.72]],'#b63752',.165,ventricle)
+  const muscle=<group>
+    {bowl(body,-.92,0,'#943a4e')}
+    {cut ? <mesh><shapeGeometry args={[section]}/><meshStandardMaterial color="#a84153" side={THREE.DoubleSide}/></mesh>
+      : bowl(body,.77,0,'#b84551')}
+  </group>
+  function valve(x:number,y:number,open:boolean,leaflets:number,outflow=false){
+    return <group position={[x,y,outflow?.30:.09]} scale={outflow?.86:1} rotation={[.38,0,0]}>
       <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[.205,.024,10,28]}/><meshStandardMaterial color="#fff5d9"/></mesh>
       {Array.from({length:leaflets},(_,i)=><group key={i} rotation={[0,i*Math.PI*2/leaflets,0]}>
-        <group position={[0,0,.18]} rotation={[open?-1.32:0,0,0]}>{bead([0,0,-.105],[.155,.026,.124],open?mint:gold)}</group>
+        <group position={[0,0,.18]} rotation={[open?(outflow?1.32:-1.32):0,0,0]}>{bead([0,0,-.105],[.155,.026,.124],open?mint:gold)}</group>
       </group>)}
     </group>
   }
   return [
+    part('muscle','Миокард','Мышечная оболочка обеспечивает сокращение сердца. На открытом срезе видны полости с разной толщиной стенок.',muscle),
     part('cava','Полые вены','Верхняя и нижняя полые вены возвращают венозную кровь из большого круга.',<>
       {tube([[-1.1,1.8,-.21],[-1.1,1,-.19],[-.76,.5,0]],.18,blue)}
       {tube([[-1.22,-1.44,-.47],[-1.13,-.37,-.36],[-.77,.45,0]],.19,blue)}
     </>),
-    part('ra','Правое предсердие','Принимает венозную кровь из полых вен. При сокращении направляет её в правый желудочек.',chamber(-.72,.52,.51,.5,blue,.055,atrium)),
+    part('ra','Правое предсердие','Принимает венозную кровь из полых вен. При сокращении направляет её в правый желудочек.',ra),
     part('tricuspid','Трёхстворчатый клапан','Препятствует возврату крови в правое предсердие при сокращении правого желудочка.',valve(-.64,.025,filling,3)),
-    part('rv','Правый желудочек','Перекачивает венозную кровь в малый круг. Стенка тоньше, чем у левого желудочка.',chamber(-.42,-.63,.55,.8,blue,.10,ventricle)),
-    part('pulmonaryValve','Клапан лёгочного ствола','Полулунные створки закрываются, когда давление в желудочке становится ниже, чем в лёгочном стволе.',valve(-.23,.01,eject,3)),
+    part('rv','Правый желудочек','Перекачивает венозную кровь в малый круг. Стенка тоньше, чем у левого желудочка.',rv),
+    part('pulmonaryValve','Клапан лёгочного ствола','Полулунные створки закрываются, когда давление в желудочке становится ниже, чем в лёгочном стволе.',valve(-.23,-.05,eject,3,true)),
     part('pulmonaryArtery','Лёгочный ствол','Разделяется на две лёгочные артерии. Они несут венозную кровь в лёгкие.',<>
-      {tube([[-.22,-.18,.16],[-.18,.65,.22],[.2,1.11,.34],[1.37,1.12,-.03]],.16,blue)}
-      {tube([[.17,1.11,.3],[-.54,1.14,-.32],[-1.5,1.13,-.57]],.135,blue)}
+      {tube([[-.23,.0,.30],[-.18,.55,.63],[.2,1.11,.60],[1.37,1.12,-.03]],.16,blue)}
+      {tube([[.17,1.11,.60],[-.54,1.14,-.32],[-1.5,1.13,-.57]],.135,blue)}
     </>),
     part('pv','Лёгочные вены','Возвращают обогащённую кислородом кровь из лёгких в левое предсердие.',
       <>{[-1,1].flatMap(side=>[.48,.79].map(y=><group key={side+'-'+y}>{tube([[side*1.58,y,-.74],[side*.81,y,-.77],[.57,.55,-.2]],.105,red)}</group>))}</>),
-    part('la','Левое предсердие','Из левого предсердия артериальная кровь проходит в левый желудочек.',chamber(.65,.52,.47,.49,red,.055,atrium)),
+    part('la','Левое предсердие','Из левого предсердия артериальная кровь проходит в левый желудочек.',la),
     part('mitral','Митральный клапан','Две створки препятствуют обратному току крови из левого желудочка в левое предсердие.',valve(.7,.025,filling,2)),
-    part('lv','Левый желудочек','Толстая мышечная стенка создаёт давление, достаточное для движения крови по большому кругу.',chamber(.66,-.82,.59,1.04,red,.19,ventricle)),
-    part('aorticValve','Клапан аорты','Три полулунные створки препятствуют обратному току крови из аорты в левый желудочек.',valve(.27,.025,eject,3)),
+    part('lv','Левый желудочек','Толстая мышечная стенка создаёт давление, достаточное для движения крови по большому кругу.',lv),
+    part('aorticValve','Клапан аорты','Три полулунные створки препятствуют обратному току крови из аорты в левый желудочек.',valve(.27,-.05,eject,3,true)),
     part('aorta','Аорта','Артерия большого круга. Её эластичная стенка растягивается при выбросе крови.',<>
-      {tube([[.28,-.14,.12],[.24,.78,-.12],[.13,1.51,-.12],[.71,1.75,-.28],[1.05,1.39,-.53],[1,-1.34,-.81]],.19,red)}
+      {tube([[.27,.0,.30],[.24,.78,.25],[.13,1.51,-.12],[.71,1.75,-.28],[1.05,1.39,-.53],[1,-1.34,-.81]],.19,red)}
       {[.29,.52,.75].map(x=><group key={x}>{tube([[x,1.65,-.25],[x,1.9,-.25],[x+.05,2.15,-.26]],.07,red)}</group>)}
     </>),
-    part('septum','Межжелудочковая перегородка','Мышечная перегородка разделяет желудочки, препятствуя смешению крови.',<group rotation={[0,0,.23]}>{bead([-.04,-.68,.07],[.1,.79,.3],'#eb8892')}</group>)
+    part('septum','Межжелудочковая перегородка','Мышечная перегородка разделяет желудочки, препятствуя смешению крови.',tube([[0,0,-.02],[.055,-.5,-.02],[.21,-.97,-.02],[.48,-1.49,-.02]],.078,'#d77179'))
   ]
 }
 const cycle = [
@@ -280,8 +332,9 @@ function Heart(){
       <path d="M0 55V134" fill="none" stroke={filling?mint:'none'} strokeDasharray="4 5" strokeWidth="3"/>
       {!filling && <path d="M-16 90H16" stroke={gold} strokeWidth="5"/>}
       <path d="M31 140H62V16" fill="none" stroke={c} strokeWidth="8"/>
-      <path d="M49 98H75" stroke={eject?mint:gold} strokeWidth="5"/>
-      {(filling||eject)&&<circle r="5" fill="white"><animateMotion path={filling?'M0 55V134':'M31 140H62V16'} dur="1.5s" repeatCount="indefinite"/></circle>}
+      <path d={eject?'M52 88V108M72 88V108':'M49 98H75'} stroke={eject?mint:gold} strokeWidth="5"/>
+      <path d="M56 20L62 10L68 20" stroke={c} strokeWidth="3" fill="none"/>
+      {(filling||eject)&&<circle r="5" fill="white"><animateMotion key={index} path={filling?'M0 55V134':'M31 140H62V16'} dur="1.5s" repeatCount="indefinite"/></circle>}
       <text y="212" fill={c} textAnchor="middle" fontSize="13">{i?'В аорту':'К лёгким'}</text>
     </g>)}
   </svg>
@@ -289,6 +342,7 @@ function Heart(){
     <Viewer title="Сердце · камеры и сосуды" parts={parts} fallback={flow}/>
     <section className="glass space-y-3 p-4">
       <button className={tab(cut)} aria-pressed={cut} onClick={()=>setCut(!cut)}>{cut?'Показать внешнюю стенку':'Открыть камеры'}</button>
+      <p className="text-sm text-ink-200">Полые вены → правое предсердие → трёхстворчатый клапан → правый желудочек → клапан лёгочного ствола → лёгочные артерии → лёгкие → лёгочные вены → левое предсердие → митральный клапан → левый желудочек → клапан аорты → аорта → органы тела → полые вены.</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <div>{flow}<p className="text-xs text-ink-300">ПП и ЛП — правое и левое предсердия, ПЖ и ЛЖ — желудочки. Голубой цвет обозначает венозную кровь, красный — артериальную. Зелёные клапаны открыты, жёлтые закрыты.</p></div>
         <div className="space-y-3">

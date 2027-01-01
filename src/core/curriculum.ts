@@ -145,14 +145,14 @@ const SEEDS: Record<string, TopicSeed[]> = {
   'sub-4.2': [
     { code: '3.2', title: 'Бактерии и археи', difficulty: 2, minutes: 70, lab: 'microscope' },
     { code: '3.3', title: 'Грибы: строение и значение', difficulty: 2, minutes: 70, lab: 'microscope' },
-    { code: '3.4', title: 'Низшие растения: водоросли, мхи, плауны, папоротники', difficulty: 2, minutes: 90, lab: 'botany' },
-    { code: '3.5', title: 'Гнездосеменные и покрытосеменные растения', difficulty: 2, minutes: 90, lab: 'botany' },
+    { code: '3.4', title: 'Водоросли, мхи, плауны и папоротники', difficulty: 2, minutes: 90, lab: 'botany' },
+    { code: '3.5', title: 'Голосеменные и покрытосеменные растения', difficulty: 2, minutes: 90, lab: 'botany' },
     { code: '3.6', title: 'Жизненные циклы растений', difficulty: 2, minutes: 80, lab: 'lifecycles' },
   ],
   'sub-4.3': [
     { code: '3.7', title: 'Низшие животные: беспозвоночные', difficulty: 2, minutes: 90, lab: 'zoology' },
     { code: '3.8', title: 'Хордовые: рыбы, земноводные, пресмыкающиеся', difficulty: 2, minutes: 90, lab: 'zoology' },
-    { code: '3.9', title: 'Птицы, млекопитающие и человека', difficulty: 2, minutes: 80, lab: 'zoology' },
+    { code: '3.9', title: 'Птицы, млекопитающие и человек', difficulty: 2, minutes: 80, lab: 'zoology' },
   ],
   'sub-5.1': [
     { code: '4.1', title: 'Кожа и покровная система', difficulty: 1, minutes: 50, lab: 'microscope' },
@@ -161,7 +161,7 @@ const SEEDS: Record<string, TopicSeed[]> = {
     { code: '4.4', title: 'Дыхательная система и газообмен', difficulty: 2, minutes: 80, lab: 'respiratory' },
   ],
   'sub-5.2': [
-    { code: '4.5', title: 'Питательная система: органы и пищеварение', difficulty: 2, minutes: 90, lab: 'digestive' },
+    { code: '4.5', title: 'Пищеварительная система: органы и пищеварение', difficulty: 2, minutes: 90, lab: 'digestive' },
     { code: '4.6', title: 'Выделительная система и образование мочи', difficulty: 2, minutes: 80, lab: 'physiology' },
     { code: '4.7', title: 'Печень и внутренняя среда организма', difficulty: 2, minutes: 70 },
   ],

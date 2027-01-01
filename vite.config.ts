@@ -5,7 +5,13 @@ import path from 'path'
 export default defineConfig({
   // Для публикации на GitHub Pages (project page /bioverce) передайте GITHUB_BASE=1
   base: process.env.GITHUB_BASE === '1' ? '/bioverce/' : '/',
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'offline-lab-manifest',
+    generateBundle(_, bundle) {
+      this.emitFile({ type: 'asset', fileName: 'offline.json',
+        source: JSON.stringify(Object.keys(bundle).filter(file => /\.(js|css)$/.test(file))) })
+    },
+  }],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -14,14 +20,6 @@ export default defineConfig({
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1500,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          three: ['three', '@react-three/fiber', '@react-three/drei'],
-          charts: ['recharts'],
-        },
-      },
-    },
   },
   server: {
     host: '0.0.0.0',
