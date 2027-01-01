@@ -1,3 +1,4 @@
+const Anatomy=lazy(()=>import('../lab/Anatomy'))
 import {lazy,Suspense} from 'react'
 import Guard from '../lab/Guard'
 const Cells=lazy(()=>import('../lab/Cells'))
@@ -170,19 +171,14 @@ export function LabsPage() {
              <Guard key={lab} hint={explanations[registry[lab].i]}>
              <Suspense fallback={<p role="status">Открываем опыт…</p>}>
               {['cell3d','molecular','organelle','division'].includes(lab)&&<Cells key={lab} id={lab} initial={Number(params.get('object'))||0}/>}
+              {['anatomy','nervous','nephron','respiratory','digestive','cardiac'].includes(lab)&&<Anatomy key={lab} id={lab}/>}
               {lab === 'microscope' && <MicroscopeLab />}
               {lab === 'division' && <DivisionLab />}
               {lab === 'genetics' && <GeneticsLab />}
               {lab === 'botany' && <BotanyLab />}
-              {lab === 'cardiac' && <CardiacLab />}
               {lab === 'ecology' && <EcologyLab />}
               {lab === 'photosynthesis' && <PhotosynthesisLab />}
               {lab === 'evolution' && <EvolutionLab />}
-              {lab === 'anatomy' && <AnatomyLab />}
-              {lab === 'respiratory' && <RespiratoryLab />}
-              {lab === 'digestive' && <DigestiveLab />}
-              {lab === 'nervous' && <NervousLab />}
-              {lab === 'nephron' && <NephronLab />}
               {lab === 'zoology' && <ZoologyLab />}
               {lab === 'plantcycles' && <PlantCyclesLab />}
               {lab === 'energy' && <EnergyLab />}
@@ -625,59 +621,6 @@ function BotanyLab() {
         >
           {desc[step]}
         </motion.p>
-      </div>
-    </LabFrame>
-  )
-}
-
-function CardiacLab() {
-  const [beat, setBeat] = useState(0)
-  const phases = [
-    { name: 'Систола', desc: 'Сердце сокращается, кровь выбрасывается в аорту и легочную артерию', color: '#FF647C' },
-    { name: 'Диастола', desc: 'Сердце расслабляется, наполняется кровью', color: '#35BFFF' },
-  ]
-  const phase = phases[beat % 2]
-  return (
-    <LabFrame title="Сердечный цикл">
-      <div className="grid gap-6 md:grid-cols-[1fr_300px]">
-        <div className="relative aspect-square overflow-hidden rounded-xl border border-ink-700/60 bg-ink-950">
-          <motion.svg
-            viewBox="0 0 300 300"
-            className="h-full w-full"
-            animate={{ scale: beat % 2 === 0 ? 1.1 : 1 }}
-            transition={{ duration: 0.4, ease: 'easeInOut' }}
-          >
-            <motion.path
-              d="M150 60 C120 40, 90 60, 90 90 C90 110, 100 120, 110 130 C95 140, 80 150, 80 170 C80 190, 100 200, 110 210 C120 220, 130 240, 150 250 C170 240, 180 220, 190 210 C200 200, 220 190, 220 170 C220 150, 205 140, 190 130 C200 120, 210 110, 210 90 C210 60, 180 40, 150 60 Z"
-              fill={phase.color}
-              opacity={0.5}
-              style={{ filter: `drop-shadow(0 0 18px ${phase.color})` }}
-            />
-            <path d="M150 90 L150 200 M90 145 L210 145" stroke="#0a2a3a" strokeWidth="3" opacity="0.5" />
-            <text x="150" y="285" textAnchor="middle" fill="#9fb3c8" fontSize="12">сердце</text>
-          </motion.svg>
-          <motion.button
-            whileTap={{ scale: 0.92 }}
-            onClick={() => setBeat((b) => b + 1)}
-            className="absolute bottom-3 right-3 rounded-lg bg-aqua px-3 py-1.5 text-sm font-medium text-ink-950"
-          >
-            Сократить
-          </motion.button>
-        </div>
-        <div className="space-y-3">
-          <motion.div
-            key={phase.name}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-lg border border-ink-700/60 p-4"
-          >
-            <p className="font-bold text-aqua">{phase.name}</p>
-            <p className="mt-1 text-sm text-ink-300">{phase.desc}</p>
-          </motion.div>
-          <div className="rounded-lg border border-ink-700/60 p-4">
-            <p className="text-xs text-ink-400">Кровь движется: правый желудочек → легочная артерия → легкие → левый желудочек → аорта → тело.</p>
-          </div>
-        </div>
       </div>
     </LabFrame>
   )
