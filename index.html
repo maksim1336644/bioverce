@@ -5,18 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
     <meta name="theme-color" content="#050B14" />
     <meta name="description" content="BIOVERSE 2027 — интерактивная платформа подготовки к ЕГЭ 2027 по биологии: конспекты, практика, виртуальные лаборатории, 3D-модели, тренировочные экзамены." />
-    <link rel="manifest" href="/bioverce/assets/manifest-0vHXMidP.webmanifest" />
-    <link rel="icon" type="image/svg+xml" href="/bioverce/assets/icon-DdgjrzYt.svg" />
-    <link rel="apple-touch-icon" href="/bioverce/assets/icon-DdgjrzYt.svg" />
+    <link rel="manifest" href="/bioverce/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="/bioverce/icon.svg" />
+    <link rel="apple-touch-icon" href="/bioverce/icon.svg" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>BIOVERSE 2027 — подготовка к ЕГЭ по биологии</title>
-    <script type="module" crossorigin src="/bioverce/assets/dna-fix.js"></script>
-    <link rel="modulepreload" crossorigin href="/bioverce/assets/three-D0nseAxT.js">
-    <link rel="modulepreload" crossorigin href="/bioverce/assets/charts-Dn5CaFFo.js">
-    <link rel="stylesheet" crossorigin href="/bioverce/assets/index-rYtLEPSP.css">
+    <style>
+      main > .grid > * { min-width: 0; overflow-wrap: anywhere; }
+      @media (max-width: 640px) {
+        main .grid { grid-auto-columns: minmax(0, 1fr); }
+        main .grid > * { min-width: 0; }
+      }
+    </style>
+    <script type="module" crossorigin src="/bioverce/assets/index-Bl08Uxjr.js"></script>
+    <link rel="modulepreload" crossorigin href="/bioverce/assets/three-CGYRgqSP.js">
+    <link rel="modulepreload" crossorigin href="/bioverce/assets/charts-BNxGZVGY.js">
+    <link rel="stylesheet" crossorigin href="/bioverce/assets/index-MuqP2NyV.css">
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="background:#050b14;color:#f2f7ff;padding:15vh 8vw;min-height:100vh;font:18px system-ui">
+        <b style="color:#14e3c0">BIOVERSE 2027</b>
+        <p role="status" id="startup">Загружаем материалы…</p>
+        <button style="color:#050b14;background:#14e3c0;padding:12px;border:0;border-radius:10px" onclick="location.reload()">Повторить загрузку</button>
+      </div>
+    </div>
+    <script>
+      setTimeout(function () {
+        const status = document.getElementById('startup')
+        if (status) status.textContent = 'Загрузка затянулась. Проверьте подключение к интернету и попробуйте ещё раз.'
+      }, 12000)
+    </script>
   </body>
 </html>
