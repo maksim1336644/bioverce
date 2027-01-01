@@ -1,3 +1,6 @@
+import { Link, useSearchParams } from 'react-router-dom'
+import {registry} from '../lab/registry'
+import '../lab/lab.css'
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Page, Card } from '../components/Layout'
@@ -39,7 +42,7 @@ const LABS: Record<Exclude<LabId, 'hall'>, { title: string; desc: string; icon: 
   anatomy: { title: 'Анатомический атлас', desc: 'Системы органов человека в интерактивной 3D-визуализации', icon: Brain },
   respiratory: { title: 'Лаборатория дыхания', desc: 'Вдох/выдох, альвеолы и газообмен', icon: Waves },
   digestive: { title: 'Лаборатория пищеварения', desc: 'Путь пищи и ферменты желудочно-кишечного тракта', icon: Droplets },
-  nervous: { title: 'Лаборатория нервной системы', desc: 'Нервный импульс, синапс и рефлекторный круг', icon: Brain },
+  nervous: { title: 'Лаборатория нервной системы', desc: 'Нервный импульс, синапс и рефлекторная дуга', icon: Brain },
   nephron: { title: 'Лаборатория нефрона', desc: 'Формирование мочи в структурной единице почки', icon: Droplets },
   zoology: { title: 'Зоологическая лаборатория', desc: 'Классификация животных: строение и признаки', icon: PawPrint },
   plantcycles: { title: 'Жизненные циклы растений', desc: 'Чередование поколений у водорослей, мхов, папоротников', icon: TreePine },
@@ -52,12 +55,17 @@ const fadeUp = {
   show: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.07, duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+    transition: { delay: i * 0.012, duration: 0.5, ease: [0.22, 1, 0.36, 1] },
   }),
 }
 
 export function LabsPage() {
-  const [lab, setLab] = useState<LabId>('hall')
+  const [params, change] = useSearchParams()
+  const raw = params.get('lab') || ''
+  const lab:LabId = Object.prototype.hasOwnProperty.call(LABS,raw) ? raw as LabId : 'hall'
+  const [passed, pass] = useState<string[]>(()=>{try{const a=JSON.parse(localStorage.getItem('bioverse:passed')||'[]');return Array.isArray(a)?a:[]}catch{return []}})
+  const setLab = (id:LabId) => change(id==='hall'?{}:{lab:id})
+  useEffect(()=>{ window.scrollTo(0,0) },[lab])
   const { labVisits, visitLab } = useStore()
 
   const open = (id: Exclude<LabId, 'hall'>) => {
@@ -86,7 +94,7 @@ export function LabsPage() {
           </h1>
           <p className="mt-1 text-sm text-ink-300">
             {labVisits > 0 && `Посещено лабораторий: ${labVisits}. `}
-            Interactive models и симуляторы для закрепления знаний по клетке, генетике, физиологии и экологии.
+            Пройдено {passed.length} из 20. Отметка появится после самопроверки.
           </p>
         </div>
       </motion.div>
@@ -102,7 +110,8 @@ export function LabsPage() {
             className="mt-8 grid gap-4 md:grid-cols-2"
           >
             {(Object.entries(LABS) as [Exclude<LabId, 'hall'>, typeof LABS.microscope][]).map(([id, l], i) => (
-              <motion.button
+              <motion.a
+                href={`#/labs?lab=${id}`} data-lab={id}
                 key={id}
                 custom={i}
                 variants={fadeUp}
@@ -110,7 +119,7 @@ export function LabsPage() {
                 animate="show"
                 whileHover={{ y: -6 }}
                 whileTap={{ scale: 0.98 }}
-                onClick={() => open(id)}
+                onClick={e => { if(!e.ctrlKey && !e.metaKey){e.preventDefault();open(id)} }}
                 className="group relative overflow-hidden rounded-xl border border-ink-700/60 bg-ink-800/60 p-5 text-left transition hover:border-aqua/70"
               >
                 <span className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-aqua/5 blur-2xl transition group-hover:bg-aqua/10" />
@@ -123,7 +132,7 @@ export function LabsPage() {
                 </motion.span>
                 <div className="relative">
                   <h3 className="font-semibold group-hover:text-aqua">{l.title}</h3>
-                  <p className="mt-1 text-sm text-ink-300">{l.desc}</p>
+                  <p className="mt-1 text-sm text-ink-300">{registry[id].goal}</p><small className="text-aqua">{passed.includes(id)?"✓ Пройдено":"Открыть опыт"}</small>
                 </div>
                 <motion.span
                   className="absolute right-5 top-5 text-ink-500 transition group-hover:text-aqua"
@@ -132,7 +141,7 @@ export function LabsPage() {
                 >
                   →
                 </motion.span>
-              </motion.button>
+              </motion.a>
             ))}
           </motion.div>
         ) : (
@@ -151,7 +160,9 @@ export function LabsPage() {
               ← Назад к лабораториям
             </button>
             <h2 className="text-2xl font-bold">{LABS[lab].title}</h2>
-            <p className="mt-1 text-sm text-ink-300">{LABS[lab].desc}</p>
+            <p className="my-3 text-ink-300">{registry[lab].goal}</p>
+            <div className="lab-head"><Link to={`/textbook?topic=${registry[lab].topic}`}>Открыть конспект ↗</Link>
+            <a href={registry[lab].ref} target="_blank" rel="noreferrer">Учебный источник ↗</a></div>
             <div className="mt-6">
               {lab === 'microscope' && <MicroscopeLab />}
               {lab === 'cell3d' && <Cell3D />}
@@ -174,6 +185,7 @@ export function LabsPage() {
               {lab === 'energy' && <EnergyLab />}
               {lab === 'protein' && <ProteinSynthesisLab />}
             </div>
+            <CheckLab id={lab} done={()=>{const next=Array.from(new Set([...passed,lab]));pass(next);try{localStorage.setItem('bioverse:passed',JSON.stringify(next))}catch{}}}/>
           </motion.div>
         )}
       </AnimatePresence>
@@ -711,3 +723,34 @@ function EcologyLab() {
     </LabFrame>
   )
 }
+
+function CheckLab({id,done}:{id:string;done:()=>void}){
+ const {q,answer,other,i}=registry[id]
+ const [choice,set]=useState('')
+ return <section className="lab-space mt-6 rounded-xl border border-ink-700 p-4" data-check={id}>
+ <h3 className="text-aqua">Самопроверка</h3><p className="my-3">{q}</p>
+ <div className="lab-tabs">{(i%2?[answer,other]:[other,answer]).map(a=><button key={a} aria-pressed={a===choice} onClick={()=>{set(a);if(a===answer)done()}}>{a}</button>)}</div>
+ {choice&&<p role="status" className="mt-3">{choice===answer?'Верно. Опыт пройден.':'Попробуй ещё раз.'} {explanations[i]}</p>}</section>
+}
+const explanations=[
+ 'При большем увеличении в кадре помещается меньшая часть препарата.',
+ 'Внутри клетки тонопласт отделяет вакуоль, снаружи мембраны лежит стенка из целлюлозы.',
+ 'Центромеры не разделяются до второго деления мейоза.',
+ 'Каждый родитель передаёт a с вероятностью ½. Умножаем независимые вероятности.',
+ 'Сосуды ксилемы проводят воду и соли, ситовидные трубки флоэмы — органические вещества.',
+ 'Сокращение левого желудочка направляет кровь в большой круг через аортальный клапан.',
+ 'Потребитель получает энергию с органическими веществами пищи.',
+ 'Складки увеличивают площадь для белков дыхательной цепи.',
+ 'Гуанин образует с цитозином три водородные связи.',
+ 'При фотолизе воды выделяется кислород и восполняется потеря электронов фотосистемой II.',
+ 'Носители наследуемых вариантов оставляют разное число потомков.',
+ 'Основная часть печени находится в правом подреберье. На виде спереди это слева для зрителя.',
+ 'Сокращение уплощает купол диафрагмы, объём грудной полости растёт.',
+ 'Мелкие капли обеспечивают большую поверхность для работы липазы.',
+ 'Медиатор диффундирует и связывается с рецепторами мышечной мембраны.',
+ 'Полезные вещества возвращаются из фильтрата в капилляры. Обратный процесс называется секрецией.',
+ 'У паука восемь ходильных ног, у взрослого насекомого шесть.',
+ 'Зелёное растение мха гаплоидно. Коробочка на ножке относится к спорофиту.',
+ 'Митохондрия для гликолиза не нужна. В матриксе идёт цикл Кребса.',
+ 'Стоп-кодон узнаёт фактор терминации. Аминокислота ему не соответствует.'
+]
